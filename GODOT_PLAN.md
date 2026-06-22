@@ -206,7 +206,7 @@ Core feel-defining system. Adapt the reference repo's *logic*, not its Godot‑3
 
 - **Ledger (`Invoice.tscn`):** `Economy.build_invoice(day)` returns line items; player settles by dragging cash or clicking PAY; unpaid bribes route to `HeatSystem`; insufficient funds → fail-state check (GDD §10). Decoy-trade button calls `HeatSystem.add_heat(negative, "decoy")` at a money cost.
 - **Heat (`HeatMeter.tscn`):** subscribes to `HeatSystem.heat_changed`; the desk thermometer. Threshold crossings emit `audit_triggered`/`surveillance`/`raid` → `DayManager` plays the matching event/ending. Whole-scene heat color-grade via `heat_grade.gdshader` uniform driven by Heat value.
-- **Phone (`BurnerPhone.tscn`):** evening hub. A small **dialogue system** (data-driven: `DayScriptRes` lines + branches) for the Broker, dilemmas (GDD §12), and the **Shop** (lists `UpgradeRes`; purchase mutates `GameState.owned_upgrades` and applies effect hooks). Then `SaveManager.save()` and `DayManager.advance_day()`.
+- **Phone (`BurnerPhone.tscn`):** evening hub. A small **dialogue system** (data-driven: `DayScriptRes` lines + branches) for the Broker, dilemmas (GDD §12), and the **Shop** — the four-category Upgrades system (GDD §8.3). The shop lists `UpgradeRes` grouped by `category`, gates items on `trust_gate`/`unlock_day`, and on purchase mutates `GameState.owned_upgrades` and dispatches the upgrade's `effect_hooks` to the relevant system (e.g. `DayManager.focus_per_day += n`, `GameState.board_capacity += n`, `MarketSim.unlock_stocks(...)`, `HeatSystem.per_trade_modifier *= k`). Recurring fees register with `Economy` for nightly settlement. Then `SaveManager.save()` and `DayManager.advance_day()`.
 
 ---
 
@@ -255,10 +255,10 @@ Each milestone ends in something runnable. Estimates assume ~1 developer; treat 
 |---|---|---|---|
 | **M0** | **Setup** | git init, Godot 4.4 project, folder skeleton (§1), autoload stubs, GUT installed, one passing test, CI export of an empty desk scene. | 2–3 days |
 | **M1** | **Drag prototype** | `Document.tscn` + `DragController` (Godot‑4 port, §5): drag papers, topmost-pick, drop onto Shredder/Slot. One hard-coded tip. Pure feel test. | 1 week |
-| **M2** | **Verification loop** | Rulebook, registry lookup, magnifier, signature overlay; 3 doc types + 5 discrepancy types; approve/shred → §4.6 outcome. Still one authored day. | 1.5–2 weeks |
+| **M2** | **Verification loop** | Rulebook, registry lookup, magnifier, signature overlay; 3 doc types + 5 discrepancy types; approve/shred → §4.6 outcome; **configurable Phase-1 clock + Focus** (§3.1). Still one authored day. | 1.5–2 weeks |
 | **M3** | **Trading + economy (VERTICAL SLICE)** | Terminal with long/short, leverage, confidence, resolution FX (§6); **Public Market mode with a basic `ChartView` + `MarketSim`** (the no-tips fallback and honest-path seed); Ledger with rent/fees/bribes; Heat meter; debt clock; **1 full playable Tier‑1 day** with 1 win + 1 fail ending. *This is the "is the game fun?" gate.* | 2.5–3.5 weeks |
-| **M4** | **Generator + content scale** | `TipGenerator` + `Validator` data-driven (§4); 20+ companies, signature library, ~15 rules with unlock days; reassembly minigame; Focus economy; 5 procedural Tier‑1 days. | 3–4 weeks |
-| **M5** | **Progression, meta, narrative** | Tiers 2–3 (margin/options, stings, harder forgeries); informant roster + flipping; phone shop + upgrades; dialogue system; scripted events; debt-clock acts; all endings (GDD §11) + ending logic. | 4–6 weeks |
+| **M4** | **Generator + content scale** | `TipGenerator` + `Validator` data-driven (§4); 20+ companies, signature library, ~15 rules with unlock days; reassembly minigame; **Pending Board with future-dated tips & multi-day chains** (§4.7); 5 procedural Tier‑1 days that span multiple days. | 4–5 weeks |
+| **M5** | **Progression, meta, narrative** | Tiers 2–3 (margin/options, stings, harder forgeries); informant roster + flipping; **full four-category Upgrades system (§8.3) with effect-hook dispatch + recurring fees**; dialogue system; scripted events; debt-clock acts; all endings (GDD §11) + ending logic. | 5–6 weeks |
 | **M6** | **Art & audio polish** | CRT + heat shaders, paper aging, full foley + adaptive music, desk set-dressing progression, palette-state, accessibility options (§13). | 4–6 weeks |
 | **M7** | **Balance, modes, ship** | Tune economy (§14) via playtests; Endless Desk + scenario challenges; difficulty modes; localization scaffolding; Steam export, store page, demo build (the M3 slice = demo). | 4–6 weeks + ongoing |
 
