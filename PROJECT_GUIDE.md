@@ -56,7 +56,7 @@ stocks-please/
 ├─ GODOT_PLAN.md        ← milestone roadmap M0→M7
 ├─ PROJECT_GUIDE.md     ← you are here
 │
-├─ addons/gut/          ← GUT, the unit-testing plugin (third-party, vendored in)
+├─ addons/             ← (reserved for editor plugins; empty for now)
 │
 ├─ data/                ← CONTENT as .tres resource files (no code)
 │  ├─ companies/        ← microa.tres, vantex.tres  (name, ticker, sector)
@@ -182,20 +182,26 @@ A **Resource** is a saved data object. We define its *shape* with a script that 
 
 ---
 
-## 7. Testing (`tests/` + `addons/gut/`)
+## 7. Testing (`tests/`)
 
-We use **GUT** (Godot Unit Test) to test the pure-logic autoloads without running the
-whole game. A test file `extends GutTest` and has `test_*` functions full of `assert_*`
-checks.
-- `tests/test_economy.gd` — invoice math and balance rules.
-- `tests/test_heat.gd` — the heat bands and that an audit fires at the right time.
-- `tests/test_trade.gd` — that the seeded trade result is repeatable.
-- **Run:** bottom **GUT** panel → Run All; or headless:
-  `godot --headless -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json`
-- 📖 [GUT documentation](https://gut.readthedocs.io/) · [GUT on GitHub](https://github.com/bitwes/Gut)
+The project uses a **tiny, dependency-free test runner** (`tests/TestRunner.gd`) instead of
+a third-party framework, so tests never break when you update Godot. It's a normal scene
+that runs checks in `_ready()` and reports pass/fail.
+- **Run in the editor:** open `tests/TestRunner.tscn` and press **F6** (Run Current Scene);
+  read the **Output** panel.
+- **Run headless** (for CI or the terminal): `godot --headless res://tests/TestRunner.tscn`
+  — the process exit code equals the number of failed checks (0 = all passed).
+- It currently checks the invoice math (`Economy`), the heat bands and audit trigger
+  (`HeatSystem`), and that trade resolution is deterministic (`TradeScreen`).
 
-Logic that's a pure function of its inputs (Economy, HeatSystem, Validator) is the
-easiest and most valuable thing to test — add a test whenever you touch those.
+Logic that's a pure function of its inputs (`Economy`, `HeatSystem`, `Validator`) is the
+easiest and most valuable thing to test — add a `_check(...)` whenever you touch those.
+
+> Want a full-featured framework later? **GUT** ([docs](https://gut.readthedocs.io/) ·
+> [GitHub](https://github.com/bitwes/Gut)) is the Godot standard. If you add it, install the
+> GUT version that matches *your exact Godot version* (e.g. GUT 9.4.x ↔ Godot 4.4) from the
+> in-editor **AssetLib** — mismatched versions fail to compile, which is exactly why this
+> project keeps the built-in runner instead.
 
 ---
 

@@ -10,10 +10,6 @@ config/name="STOCKS, PLEASE"
 config/features=PackedStringArray("4.4", "Forward Plus")
 config/run/main_scene="res://src/ui/Main.tscn"
 
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/gut/plugin.cfg")
-
 [autoload]
 
 EventBus="*res://src/autoload/EventBus.gd"
@@ -24,6 +20,10 @@ DayManager="*res://src/autoload/DayManager.gd"
 MarketSim="*res://src/autoload/MarketSim.gd"
 AudioManager="*res://src/autoload/AudioManager.gd"
 SaveManager="*res://src/autoload/SaveManager.gd"
+
+[debug]
+
+gdscript/warnings/unused_signal=0
 
 [display]
 
