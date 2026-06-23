@@ -3,11 +3,15 @@ extends Area2D
 var _is_held = false
 var _grab_offset = Vector2.ZERO
 
+func _ready() -> void:
+	z_index = 50
+
 func _input_event(_viewport, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_is_held = event.pressed
 		if _is_held:
 			_grab_offset = global_position - get_global_mouse_position()
+			get_viewport().set_input_as_handled()
 
 func _process(_delta: float) -> void:
 	if _is_held:
