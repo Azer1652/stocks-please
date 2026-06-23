@@ -12,9 +12,11 @@ func play(result: Dictionary) -> void:
 	_reveal(result)
 
 func _thrash_chart() -> void:
+	var base_y := chart_line.position.y
 	var t = create_tween().set_loops(6)
-	t.tween_property(chart_line, "position:y", -20.0, 0.05)
-	t.tween_property(chart_line, "position:y",  20.0, 0.05)
+	t.tween_property(chart_line, "position:y", base_y - 20.0, 0.05)
+	t.tween_property(chart_line, "position:y", base_y + 20.0, 0.05)
+	t.finished.connect(func(): chart_line.position.y = base_y)
 
 func _ratchet() -> void:
 	for d in [0.05, 0.05, 0.07, 0.10, 0.14, 0.18, 0.22, 0.28]:
