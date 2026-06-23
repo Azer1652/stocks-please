@@ -1,0 +1,41 @@
+extends Control
+
+@onready var rule_list: VBoxContainer = $Panel/ScrollContainer/RuleList
+
+const CLOSED_X = 1920.0
+const OPEN_X   = 1400.0
+
+var _is_open = false
+
+func _ready() -> void:
+	position.x = CLOSED_X
+	_load_rules_for_day(GameState.day_number)
+
+func toggle() -> void:
+	_is_open = not _is_open
+	var tween = create_tween()
+	var target_x = OPEN_X if _is_open else CLOSED_X
+	tween.tween_property(self, "position:x", target_x, 0.3).set_ease(Tween.EASE_OUT)
+
+func _load_rules_for_day(_day: int) -> void:
+	for child in rule_list.get_children():
+		child.queue_free()
+
+	# M2: hardcoded rules; M4: load from RuleRes .tres files in res://data/rules/
+	var rules = [
+		{"id": "TICKER_EXACT",
+		 "text": "The ticker symbol on the fax must match the Registry exactly. Case-sensitive."},
+		{"id": "FRESH_2D",
+		 "text": "A tip is stale if its issue date is more than 2 trading days before today. Shred stale tips."},
+		{"id": "SIGNATURE_MATCH",
+		 "text": "The executive signature on the source memo must match the Signature Card on file."},
+	]
+
+	for rule in rules:
+		var lbl = RichTextLabel.new()
+		lbl.bbcode_enabled = true
+		lbl.fit_content = true
+		lbl.custom_minimum_size = Vector2(480.0, 0.0)
+		lbl.text = "[b]" + rule["id"] + "[/b]\n" + rule["text"]
+		rule_list.add_child(lbl)
+		rule_list.add_child(HSeparator.new())
