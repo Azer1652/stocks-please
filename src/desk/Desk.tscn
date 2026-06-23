@@ -1,17 +1,13 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/desk/Desk.gd" id="1"]
 [ext_resource type="Script" path="res://src/desk/DragController.gd" id="2"]
-[ext_resource type="PackedScene" path="res://src/desk/Document.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://src/desk/Shredder.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://src/desk/DocumentSlot.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://src/desk/Tool_Magnifier.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://src/desk/Tool_UVLamp.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://src/desk/RegistryTerminal.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://src/desk/Rulebook.tscn" id="9"]
-[ext_resource type="Resource" path="res://data/tips/tip_clean.tres" id="10"]
-[ext_resource type="Resource" path="res://data/tips/tip_spoof.tres" id="11"]
-[ext_resource type="Resource" path="res://data/tips/tip_sting.tres" id="12"]
 
 [node name="Desk" type="Node2D"]
 script = ExtResource("1")
@@ -26,18 +22,6 @@ color = Color(0.13, 0.11, 0.1, 1)
 script = ExtResource("2")
 
 [node name="Documents" type="Node2D" parent="."]
-
-[node name="Document1" parent="Documents" instance=ExtResource("3")]
-position = Vector2(560, 520)
-tip_data = ExtResource("10")
-
-[node name="Document2" parent="Documents" instance=ExtResource("3")]
-position = Vector2(900, 540)
-tip_data = ExtResource("11")
-
-[node name="Document3" parent="Documents" instance=ExtResource("3")]
-position = Vector2(1240, 520)
-tip_data = ExtResource("12")
 
 [node name="DropTargets" type="Node2D" parent="."]
 
