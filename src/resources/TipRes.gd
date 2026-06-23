@@ -11,6 +11,7 @@ extends Resource
 @export var chain_id: String = ""               # "" = standalone; shared ID for multi-day chains
 @export var chain_part: int = 0
 @export var chain_total: int = 1
+@export var display_ticker: String = ""         # if set, overrides company.ticker on the fax (used for TICKER_SPOOF)
 @export var discrepancies: Array[String] = []   # empty = clean tip
 @export var is_sting: bool = false
 @export var informant: Resource = null          # InformantRes

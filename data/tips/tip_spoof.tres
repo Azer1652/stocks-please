@@ -16,6 +16,7 @@ window_days = 1
 chain_id = ""
 chain_part = 0
 chain_total = 1
+display_ticker = "MCR"
 discrepancies = Array[String](["TICKER_SPOOF"])
 is_sting = false
 true_confidence = 0.0
