@@ -1,11 +1,15 @@
 extends Control
 
+# Set false before shipping — heat is visible during development only.
+const DEBUG_VISIBLE := true
+
 @onready var mercury_bar: ColorRect = $MercuryBar
 @onready var band_label: Label      = $BandLabel
 
 const BAR_MAX_HEIGHT: float = 200.0
 
 func _ready() -> void:
+	visible = DEBUG_VISIBLE
 	EventBus.heat_changed.connect(_on_heat_changed)
 	EventBus.heat_band_changed.connect(_on_band_changed)
 
