@@ -3,8 +3,8 @@ extends Node
 var _rng := RandomNumberGenerator.new()
 var _price_series: Dictionary = {}
 
-func initialize(seed: int) -> void:
-	_rng.seed = seed
+func initialize(new_seed: int) -> void:
+	_rng.seed = new_seed
 
 func get_prices(ticker: String, count: int = 30) -> Array[float]:
 	if ticker not in _price_series:

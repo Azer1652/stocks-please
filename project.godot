@@ -21,10 +21,6 @@ MarketSim="*res://src/autoload/MarketSim.gd"
 AudioManager="*res://src/autoload/AudioManager.gd"
 SaveManager="*res://src/autoload/SaveManager.gd"
 
-[debug]
-
-gdscript/warnings/unused_signal=0
-
 [display]
 
 window/size/viewport_width=1920
