@@ -80,7 +80,30 @@ func on_tool_overlap(tool_name: String) -> void:
 		match tool_name:
 			"uv_lamp":   EventBus.uv_lamp_activated.emit(self)
 			"magnifier": EventBus.magnifier_activated.emit(self)
-	show_face(Face.UV_REVEALED)
+	# The two tools reveal different things (GDD §4.5): the UV lamp shows the
+	# watermark/signature face; the magnifier surfaces the fine-print ticker exactly as
+	# printed, so a ticker spoof can be cross-referenced against the Registry.
+	match tool_name:
+		"uv_lamp":
+			show_face(Face.UV_REVEALED)
+		"magnifier":
+			_reveal_fine_print()
+
+func _reveal_fine_print() -> void:
+	show_face(Face.NORMAL)
+	if tip_data:
+		var printed: String = tip_data.display_ticker if tip_data.display_ticker != "" else tip_data.company.ticker
+		ticker_label.text = "TIP FAX — %s  [as printed]" % printed
+
+# Confidence (0–1) earned by how thoroughly this tip was inspected (GDD §5.3): a base
+# plus a bump for each verification tool actually used on it.
+func verification_confidence() -> float:
+	var c := 0.5
+	if _examined_tools.get("magnifier", false):
+		c += 0.25
+	if _examined_tools.get("uv_lamp", false):
+		c += 0.25
+	return clampf(c, 0.0, 1.0)
 
 func on_tool_leave(_tool: String) -> void:
 	pass

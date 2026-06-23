@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Headless GDScript tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          # Keep in sync with project.godot's config/features.
+          version: 4.7.0
+          use-dotnet: false
+
+      - name: Import project (build .godot cache)
+        run: godot --headless --import
+        # The first headless import returns non-zero on some Godot builds even on
+        # success; don't fail the job on it.
+        continue-on-error: true
+
+      - name: Run test suite
+        # TestRunner.gd calls get_tree().quit(_failures), so the process exit code is
+        # the number of failed checks. 0 = all green.
+        run: godot --headless res://tests/TestRunner.tscn

@@ -15,6 +15,7 @@ func save() -> void:
 		"heat": HeatSystem.heat,
 		"owned_upgrades": GameState.owned_upgrades,
 		"unlocked_order_types": GameState.unlocked_order_types,
+		"margin_borrowed": Economy.margin_borrowed,
 	}
 	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -42,5 +43,6 @@ func load_game() -> bool:
 	HeatSystem.heat                  = data.get("heat", 0.0)
 	GameState.owned_upgrades         = data.get("owned_upgrades", [])
 	GameState.unlocked_order_types   = data.get("unlocked_order_types", ["LONG"])
+	Economy.margin_borrowed          = data.get("margin_borrowed", 0.0)
 	print("[SaveManager] Loaded day ", GameState.day_number)
 	return true

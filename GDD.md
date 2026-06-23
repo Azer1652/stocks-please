@@ -23,7 +23,7 @@ Numbers in §14 are **starting-point tuning values**, not final balance. They ex
 |---|---|
 | **Genre** | Document-verification puzzle × financial sim × narrative thriller |
 | **Platform** | PC (Windows/Linux/macOS). Mouse-driven. Steam first. |
-| **Engine** | Godot 4.4 (GDScript) — see `GODOT_PLAN.md` |
+| **Engine** | Godot 4.7 (GDScript) — see `GODOT_PLAN.md` |
 | **Perspective** | Fixed first-person at a desk; diegetic UI (everything is a physical object or an on-screen program) |
 | **Session length** | One in-game "day" = 5–12 min. Full campaign ≈ 4–8 hours. |
 | **Players** | Single-player |

@@ -13,10 +13,10 @@ If you read three things first, make it these:
 
 ## 1. How to open and run it
 
-1. Install **Godot 4.4** (the plain GDScript build, not the .NET/C# one) from <https://godotengine.org/download>.
+1. Install **Godot 4.7** (the plain GDScript build, not the .NET/C# one) from <https://godotengine.org/download>.
 2. Open the editor → **Import** → pick `project.godot` in this folder.
 3. Press **F5** (or the ▶ Play button). The game starts at `src/ui/Main.tscn`.
-4. To run the tests: bottom panel **GUT** tab → **Run All** (see §6).
+4. To run the tests: open `tests/TestRunner.tscn` and press **F6** (Run Current Scene); read the **Output** panel (see §6).
 
 **One day of play:** verify the fax tips on the desk → drag good ones to **APPROVE SLOT**
 and forgeries to the **SHREDDER** → **GO TO MARKET** → set leverage, **EXECUTE** a trade →
@@ -73,7 +73,7 @@ stocks-please/
 │  ├─ ui/               ← Main router, HUD (heat meter, debt clock), ending screen
 │  └─ fx/               ← shaders (the CRT effect)
 │
-└─ tests/               ← GUT tests for the pure-logic systems
+└─ tests/               ← dependency-free tests for the pure-logic systems
 ```
 
 **Guiding principle:** *code is generic systems; `data/` is content.* That separation is
@@ -192,7 +192,9 @@ that runs checks in `_ready()` and reports pass/fail.
 - **Run headless** (for CI or the terminal): `godot --headless res://tests/TestRunner.tscn`
   — the process exit code equals the number of failed checks (0 = all passed).
 - It currently checks the invoice math (`Economy`), the heat bands and audit trigger
-  (`HeatSystem`), and that trade resolution is deterministic (`TradeScreen`).
+  (`HeatSystem`), deterministic trade resolution (`TradeScreen`), discrepancy detection
+  (`Validator`), the public-market no-edge/cold-heat path and PDT throttle (`MarketSim`),
+  and verification confidence (`GameState`).
 
 Logic that's a pure function of its inputs (`Economy`, `HeatSystem`, `Validator`) is the
 easiest and most valuable thing to test — add a `_check(...)` whenever you touch those.

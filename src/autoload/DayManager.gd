@@ -57,7 +57,10 @@ func advance_day() -> void:
 	HeatSystem.decay()
 	GameState.day_number += 1
 	EventBus.day_advanced.emit(GameState.day_number)
-	_check_win_fail()
+	# If a win/fail ending fired, stop here — otherwise start_day() would re-enter INBOX
+	# and clobber the ending screen.
+	if _check_win_fail():
+		return
 	start_day()
 
 func _end_inbox_phase() -> void:
@@ -83,10 +86,21 @@ func _mature_pending_tips() -> void:
 			still_pending.append(tip)
 	GameState.pending_tips = still_pending
 
-func _check_win_fail() -> void:
+# Returns true if an ending was triggered (so advance_day stops before starting a day).
+func _check_win_fail() -> bool:
 	if GameState.balance < 0.0:
 		EventBus.phase_changed.emit("ENDING_MARGIN_CALLED")
+		return true
+	elif GameState.debt <= 0.0 and GameState.act == 1:
+		# Debt cleared = survived Act I (GDD §10). In this vertical slice that is the win
+		# screen; a player who never touched an insider tip earns the Clean Hands variant.
+		GameState.act = 2
+		if GameState.is_ending_reachable("CLEAN_HANDS"):
+			EventBus.phase_changed.emit("ENDING_CLEAN_HANDS")
+		else:
+			EventBus.phase_changed.emit("ENDING_ACT1_CLEARED")
+		return true
 	elif GameState.day_number > 30 and GameState.debt > 0.0:
 		EventBus.phase_changed.emit("ENDING_TERMINATED")
-	elif GameState.debt <= 0.0 and GameState.act == 1:
-		GameState.act = 2
+		return true
+	return false

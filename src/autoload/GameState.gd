@@ -24,6 +24,9 @@ var board_capacity: int = 4
 
 # Day state (reset each day)
 var approved_tickers: Array[String] = []
+# Per-ticker confidence (0–1), set when a tip is approved based on how thoroughly the
+# player verified it (GDD §5.3). Cleared each day with approved_tickers.
+var ticker_confidence: Dictionary = {}
 
 func _ready() -> void:
 	EventBus.trade_executed.connect(_on_trade_executed)
@@ -44,6 +47,7 @@ func reset() -> void:
 	pending_tips = []
 	board_capacity = 4
 	approved_tickers = []
+	ticker_confidence = {}
 
 func add_balance(amount: float) -> void:
 	balance += amount
@@ -60,13 +64,15 @@ func reduce_debt(amount: float) -> void:
 	debt = max(0.0, debt - amount)
 	EventBus.debt_changed.emit(debt)
 
-func approve_ticker(ticker: String) -> void:
+func approve_ticker(ticker: String, confidence: float = 0.5) -> void:
 	if ticker not in approved_tickers:
 		approved_tickers.append(ticker)
+		ticker_confidence[ticker] = confidence
 		EventBus.ticker_unlocked.emit(ticker)
 
 func begin_day() -> void:
 	approved_tickers.clear()
+	ticker_confidence.clear()
 
 func pin_tip(tip: Resource) -> bool:
 	if pending_tips.size() >= board_capacity:

@@ -73,6 +73,10 @@ func _check_band_change() -> void:
 		EventBus.heat_band_changed.emit(current)
 
 func _on_trade_executed(result: Dictionary) -> void:
+	# Public-market (honest-path) trades run cold: a retail investor reading public
+	# charts looks like nothing suspicious (GDD §5.6 / §7.2 note).
+	if not result.get("is_insider", false):
+		return
 	var src = ORDER_HEAT.get(result.get("order_type", "LONG"), "trade_long")
 	add_heat(src)
 	if result.get("perfect_timing", false):

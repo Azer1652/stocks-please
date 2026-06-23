@@ -9,7 +9,7 @@
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| **Engine** | **Godot 4.4** (4.3 minimum) | Current stable; needed for modern 2D, `Resource` workflow, shaders. |
+| **Engine** | **Godot 4.7** (4.4 minimum) | Current stable; needed for modern 2D, `Resource` workflow, shaders. |
 | **Language** | **GDScript** | The whole game is data + UI + light math; GDScript keeps iteration fast and matches the reference dragging repo. No C# needed (revisit only if a perf hotspot appears — unlikely for a desk game). |
 | **Renderer** | **Forward+ or Mobile** | 2D-only; Mobile renderer is lighter and fine. Use Forward+ if the CRT/post shaders want it. |
 | **Dimension** | **2D** (`Node2D`/`Control` hybrid) | Diegetic desk = 2D scene. Physical objects (documents, tools) = `Node2D` with areas; programs/menus (terminal, registry) = `Control` UI. |
@@ -29,7 +29,7 @@
 stocks-please/
 ├─ project.godot
 ├─ GDD.md  GODOT_PLAN.md  concept.md
-├─ addons/                     # GUT (tests), any editor plugins
+├─ addons/                     # reserved for editor plugins (empty for now)
 ├─ assets/                     # art, audio, fonts (raw + imported)
 │  ├─ documents/  desk/  crt/  audio/  fonts/
 ├─ data/                       # .tres Resource instances (the game's content)
@@ -57,7 +57,7 @@ stocks-please/
 │  │  ├─ HeatMeter.tscn  DebtClock.tscn  EndingScreen.tscn  MainMenu.tscn
 │  └─ fx/                      # shaders
 │     ├─ crt.gdshader  heat_grade.gdshader  paper_age.gdshader
-└─ tests/                      # GUT test scripts
+└─ tests/                      # dependency-free test scripts
 ```
 
 **Principle:** *code is generic systems; `data/` is content.* Adding a company, rule, or informant means adding a `.tres`, never editing code. This is what makes 60 days of content tractable (GDD §18, §21).
@@ -253,7 +253,7 @@ Each milestone ends in something runnable. Estimates assume ~1 developer; treat 
 
 | # | Milestone | Deliverable (definition of done) | Rough effort |
 |---|---|---|---|
-| **M0** | **Setup** | git init, Godot 4.4 project, folder skeleton (§1), autoload stubs, GUT installed, one passing test, CI export of an empty desk scene. | 2–3 days |
+| **M0** | **Setup** | git init, Godot 4.7 project, folder skeleton (§1), autoload stubs, dependency-free test runner, passing tests, headless CI on push. | 2–3 days |
 | **M1** | **Drag prototype** | `Document.tscn` + `DragController` (Godot‑4 port, §5): drag papers, topmost-pick, drop onto Shredder/Slot. One hard-coded tip. Pure feel test. | 1 week |
 | **M2** | **Verification loop** | Rulebook, registry lookup, magnifier, signature overlay; 3 doc types + 5 discrepancy types; approve/shred → §4.6 outcome; **configurable Phase-1 clock + Focus** (§3.1). Still one authored day. | 1.5–2 weeks |
 | **M3** | **Trading + economy (VERTICAL SLICE)** | Terminal with long/short, leverage, confidence, resolution FX (§6); **Public Market mode with a basic `ChartView` + `MarketSim`** (the no-tips fallback and honest-path seed); Ledger with rent/fees/bribes; Heat meter; debt clock; **1 full playable Tier‑1 day** with 1 win + 1 fail ending. *This is the "is the game fun?" gate.* | 2.5–3.5 weeks |
@@ -268,8 +268,8 @@ Each milestone ends in something runnable. Estimates assume ~1 developer; treat 
 
 ## 12. Testing Strategy
 
-- **GUT** (Godot Unit Test, in `addons/`) for pure logic: `Validator` (every §4.3 discrepancy → correct outcome), `Economy` (invoice math, interest), `HeatSystem` (sources/decay/thresholds), resolution math (seeded → deterministic distribution sanity), save/load round-trip.
-- **Headless CI:** run GUT via `godot --headless --script` on push; export a build artifact. (`.github/workflows` or local pre-commit.)
+- **Dependency-free test runner** (`tests/TestRunner.gd`, no third-party addon so it never breaks on a Godot update) for pure logic: `Validator` (every §4.3 discrepancy → correct outcome), `Economy` (invoice math, interest), `HeatSystem` (sources/decay/thresholds), resolution math (seeded → deterministic distribution sanity), `MarketSim` (public no-edge path + PDT), save/load round-trip.
+- **Headless CI:** run `godot --headless res://tests/TestRunner.tscn` on push (exit code = failed checks). See `.github/workflows/ci.yml`.
 - **Manual playtest protocol** from M3 onward: scripted "first 5 minutes" + "can a fresh player catch the forgery without a guide?" (readability, GDD §21) + "does a loss feel fair?" (confidence transparency).
 - **Seeded determinism:** every generated day + every trade resolution takes an explicit seed so bugs reproduce and balance is measurable.
 
@@ -286,7 +286,7 @@ Each milestone ends in something runnable. Estimates assume ~1 developer; treat 
 ## 14. First Concrete Steps (do these now)
 
 1. `git init`; add `.gitignore` (`.godot/`, `*.import` rules per Godot 4, `export_presets.cfg` if it holds keys, `builds/`).
-2. Create the Godot 4.4 project at repo root; set renderer, 1080p stretch, window title.
+2. Create the Godot 4.7 project at repo root; set renderer, 1080p stretch, window title.
 3. Create autoload stubs (§3) wired into `project.godot`; declare `EventBus` signals.
 4. Define the Resource scripts (§4) with `class_name`s so `.tres` authoring works in the editor.
 5. Build **M1**: port the document drag (`Area2D` + offset-follow + topmost-pick) and drop it onto a Shredder area. Get the *paper feel* right before anything else.

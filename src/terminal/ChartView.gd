@@ -1,3 +1,4 @@
+class_name ChartView
 extends Control
 
 var _prices: Array[float] = []

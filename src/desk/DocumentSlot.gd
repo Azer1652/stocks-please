@@ -8,10 +8,11 @@ func document_dropped(doc: Node) -> void:
 		return
 	if not DayManager.spend_focus(1):
 		return
-	var verdict = Validator.check(doc.tip_data, "APPROVE")
+	var verdict = Validator.check(doc.tip_data, "APPROVE", GameState.day_number)
 	match verdict.outcome:
 		"LEGIT_APPROVED":
-			GameState.approve_ticker(doc.tip_data.company.ticker)
+			var confidence: float = doc.verification_confidence() if doc.has_method("verification_confidence") else 0.5
+			GameState.approve_ticker(doc.tip_data.company.ticker, confidence)
 			EventBus.tip_approved.emit(doc.tip_data)
 		"STING_APPROVED":
 			HeatSystem.add_heat("sting_triggered")

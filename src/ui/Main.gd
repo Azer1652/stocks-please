@@ -9,6 +9,8 @@ extends Node
 
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
+	# Seed the public market deterministically (GODOT_PLAN §12 seeded determinism).
+	MarketSim.initialize(20260623)
 	DayManager.start_day()
 
 func _on_phase_changed(phase: String) -> void:

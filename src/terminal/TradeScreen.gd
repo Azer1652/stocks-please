@@ -5,6 +5,9 @@ var order_type: String = "LONG"
 var position_size: float = 1000.0
 var leverage: float = 1.0
 
+# Public-market state (GDD §5.6) — the always-open honest path.
+var public_selected_ticker: String = ""
+
 @onready var confidence_bar: ProgressBar = $TerminalUI/ConfidenceBar
 @onready var execute_button: Button      = $TerminalUI/InsiderPanel/ExecuteButton
 @onready var balance_label: Label        = $TerminalUI/TopBar/BalanceLabel
@@ -12,6 +15,15 @@ var leverage: float = 1.0
 @onready var ticker_label: Label         = $TerminalUI/InsiderPanel/TickerLabel
 @onready var leverage_slider             = $TerminalUI/InsiderPanel/LeverageSlider
 @onready var close_market_button: Button = $TerminalUI/CloseMarketButton
+@onready var terminal_ui: Control        = $TerminalUI
+
+# Built programmatically in _ready (see _build_public_panel).
+var _public_panel: VBoxContainer
+var _chart_view: ChartView
+var _public_info_label: Label
+var _pdt_label: Label
+var _public_buy_btn: Button
+var _public_short_btn: Button
 
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
@@ -20,6 +32,7 @@ func _ready() -> void:
 	execute_button.pressed.connect(_on_execute)
 	leverage_slider.leverage_changed.connect(set_leverage)
 	close_market_button.pressed.connect(func(): DayManager.enter_phase(DayManager.PHASE_LEDGER))
+	_build_public_panel()
 	visible = false
 
 func _on_phase_changed(p: String) -> void:
@@ -37,10 +50,13 @@ func set_order_type(type: String) -> void:
 func set_leverage(value: float) -> void:
 	leverage = clamp(value, 1.0, 5.0)
 
+# --- Insider trade (has edge + confidence + Heat) --------------------------------
+
 func _on_execute() -> void:
 	if selected_ticker == "":
 		return
-	var result = _resolve_trade(0.75)  # M3: hardcoded confidence; M4: from Validator tracking
+	var confidence: float = GameState.ticker_confidence.get(selected_ticker, 0.5)
+	var result = _resolve_trade(confidence)
 	EventBus.trade_executed.emit(result)
 	$ResolutionFX.play(result)
 
@@ -73,13 +89,101 @@ func _resolve_trade(confidence: float) -> Dictionary:
 		"perfect_timing": true,
 	}
 
+# --- Public market (no edge, ~0 Heat, PDT-throttled) -----------------------------
+
+func _build_public_panel() -> void:
+	_public_panel = VBoxContainer.new()
+	_public_panel.position = Vector2(720.0, 120.0)
+	_public_panel.custom_minimum_size = Vector2(700.0, 600.0)
+	terminal_ui.add_child(_public_panel)
+
+	var header := Label.new()
+	header.text = "PUBLIC MARKET — no insider edge, low heat (the honest path)"
+	_public_panel.add_child(header)
+
+	_chart_view = ChartView.new()
+	_chart_view.custom_minimum_size = Vector2(680.0, 240.0)
+	_public_panel.add_child(_chart_view)
+
+	_public_info_label = Label.new()
+	_public_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_public_info_label.custom_minimum_size = Vector2(680.0, 0.0)
+	_public_info_label.text = "Select a stock from the watchlist."
+	_public_panel.add_child(_public_info_label)
+
+	var watchlist := HBoxContainer.new()
+	_public_panel.add_child(watchlist)
+	for ticker in MarketSim.WATCHLIST:
+		var btn := Button.new()
+		btn.text = ticker
+		btn.pressed.connect(_on_watchlist_selected.bind(ticker))
+		watchlist.add_child(btn)
+
+	_pdt_label = Label.new()
+	_public_panel.add_child(_pdt_label)
+
+	var order_row := HBoxContainer.new()
+	_public_panel.add_child(order_row)
+	_public_buy_btn = Button.new()
+	_public_buy_btn.text = "BUY (LONG)"
+	_public_buy_btn.disabled = true
+	_public_buy_btn.pressed.connect(_on_public_execute.bind("LONG"))
+	order_row.add_child(_public_buy_btn)
+	_public_short_btn = Button.new()
+	_public_short_btn.text = "SELL SHORT"
+	_public_short_btn.disabled = true
+	_public_short_btn.pressed.connect(_on_public_execute.bind("SHORT"))
+	order_row.add_child(_public_short_btn)
+
+func _on_watchlist_selected(ticker: String) -> void:
+	public_selected_ticker = ticker
+	_chart_view.load_ticker(ticker)
+	_public_info_label.text = MarketSim.public_info(ticker)
+	_refresh_public_controls()
+
+func _on_public_execute(type: String) -> void:
+	if public_selected_ticker == "":
+		return
+	if not MarketSim.can_day_trade(GameState.balance, GameState.day_number):
+		_pdt_label.text = "PDT RULE: no day-trades left this week (account under $25k)."
+		return
+	var result = MarketSim.resolve_public_trade({
+		"ticker":        public_selected_ticker,
+		"order_type":    type,
+		"position_size": position_size,
+		"day":           GameState.day_number,
+		"is_day_trade":  true,
+	})
+	result["ticker"] = public_selected_ticker
+	EventBus.trade_executed.emit(result)
+	$ResolutionFX.play(result)
+	_refresh_public_controls()
+
+func _refresh_public_controls() -> void:
+	var has_ticker := public_selected_ticker != ""
+	var can_trade := MarketSim.can_day_trade(GameState.balance, GameState.day_number)
+	_public_buy_btn.disabled   = not (has_ticker and can_trade)
+	_public_short_btn.disabled = not (has_ticker and can_trade)
+	var remaining := MarketSim.day_trades_remaining(GameState.balance, GameState.day_number)
+	if remaining < 0:
+		_pdt_label.text = "Day-trades: unlimited (account ≥ $25k)."
+	else:
+		_pdt_label.text = "PDT: %d day-trade(s) left this week." % remaining
+
+# --- Shared refresh --------------------------------------------------------------
+
 func _refresh_ui() -> void:
-	confidence_bar.value = 75.0
 	day_label.text = "DAY " + str(GameState.day_number) + " — MARKET OPEN"
 	balance_label.text = "$" + str(snapped(GameState.balance, 0.01))
 	if selected_ticker == "":
-		ticker_label.text = "No tickers unlocked — approve a tip first."
+		ticker_label.text = "No tickers unlocked — trade the public market →"
 		execute_button.disabled = true
+		confidence_bar.value = 0.0
 	else:
-		ticker_label.text = "Selected: " + selected_ticker + "  (LONG, $%d)" % int(position_size)
+		var confidence: float = GameState.ticker_confidence.get(selected_ticker, 0.5)
+		confidence_bar.value = confidence * 100.0
+		ticker_label.text = "Selected: %s  (%s, $%d, conf %d%%)" % [
+			selected_ticker, order_type, int(position_size), int(confidence * 100.0)
+		]
 		execute_button.disabled = false
+	_refresh_public_controls()
