@@ -199,9 +199,9 @@ easiest and most valuable thing to test — add a `_check(...)` whenever you tou
 
 > Want a full-featured framework later? **GUT** ([docs](https://gut.readthedocs.io/) ·
 > [GitHub](https://github.com/bitwes/Gut)) is the Godot standard. If you add it, install the
-> GUT version that matches *your exact Godot version* (e.g. GUT 9.4.x ↔ Godot 4.4) from the
-> in-editor **AssetLib** — mismatched versions fail to compile, which is exactly why this
-> project keeps the built-in runner instead.
+> GUT version that matches *your exact Godot version* — GUT's minor version tracks Godot's
+> (e.g. GUT 9.7.x for Godot 4.7) — from the in-editor **AssetLib**. Mismatched versions fail
+> to compile, which is exactly why this project keeps the built-in runner instead.
 
 ---
 
