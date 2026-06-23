@@ -10,6 +10,10 @@ config/name="STOCKS, PLEASE"
 config/features=PackedStringArray("4.4", "Forward Plus")
 config/run/main_scene="res://src/ui/Main.tscn"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
 [autoload]
 
 EventBus="*res://src/autoload/EventBus.gd"

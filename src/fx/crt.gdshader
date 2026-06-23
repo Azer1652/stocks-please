@@ -1,9 +1,10 @@
 // Four-ingredient CRT effect: scanlines, barrel distortion, vignette, flicker.
-// Apply this as a ShaderMaterial on the MonitorSprite2D in Terminal.tscn.
+// Apply as a ShaderMaterial on a Sprite2D/TextureRect whose texture is the terminal's
+// ViewportTexture. It samples the node's OWN texture (TEXTURE), NOT hint_screen_texture —
+// the latter binds the screen buffer behind the node and double-images inside SubViewports.
 
 shader_type canvas_item;
 
-uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 uniform float scanline_intensity : hint_range(0.0, 1.0) = 0.3;
 uniform float barrel_strength    : hint_range(0.0, 1.0) = 0.15;
 uniform float vignette_strength  : hint_range(0.0, 2.0) = 0.6;
@@ -24,7 +25,7 @@ void fragment() {
 		return;
 	}
 
-	vec4 col = texture(screen_texture, uv);
+	vec4 col = texture(TEXTURE, uv);
 
 	// 2. Scanlines — alternating dark horizontal bands every ~2 pixels
 	float scan = sin(uv.y * 1080.0 * 3.14159) * 0.5 + 0.5;

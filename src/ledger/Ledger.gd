@@ -44,6 +44,9 @@ func _build() -> void:
 
 func _on_pay() -> void:
 	if not Economy.settle_invoice(_items):
+		# Balance can't grow at the ledger, so an unpayable invoice is terminal.
 		var t = create_tween().set_loops(3)
 		t.tween_property(total_lbl, "modulate", Color(1.0, 0.0, 0.0), 0.1)
 		t.tween_property(total_lbl, "modulate", Color(1.0, 1.0, 1.0), 0.1)
+		await t.finished
+		EventBus.phase_changed.emit("ENDING_MARGIN_CALLED")

@@ -1,3 +1,4 @@
+class_name Validator
 extends RefCounted
 
 # Discrepancy IDs — used in TipRes.discrepancies array

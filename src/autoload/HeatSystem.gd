@@ -16,6 +16,17 @@ const HEAT_SOURCES: Dictionary = {
 	"day_passive_decay":  -5.0,
 }
 
+# Canonical order-type strings → their heat source. Keep these strings in sync with
+# TradeScreen (emitter) and Economy (consumer). Concatenating "trade_"+type silently
+# missed MARGIN_LONG/SHORT, so map explicitly.
+const ORDER_HEAT: Dictionary = {
+	"LONG":         "trade_long",
+	"SHORT":        "trade_short",
+	"MARGIN_LONG":  "trade_margin",
+	"MARGIN_SHORT": "trade_margin",
+	"OPTIONS":      "trade_options",
+}
+
 const BANDS: Array = [
 	{"name": "LOW",      "min": 0.0,  "max": 25.0},
 	{"name": "ELEVATED", "min": 25.0, "max": 50.0},
@@ -30,14 +41,20 @@ func _ready() -> void:
 	EventBus.bribe_skipped.connect(func(_n): add_heat("bribe_skipped"))
 	EventBus.trade_executed.connect(_on_trade_executed)
 
-func add_heat(source: String, override_amount: float = -1.0) -> void:
-	var amount = override_amount if override_amount >= 0.0 else HEAT_SOURCES.get(source, 0.0)
+func reset() -> void:
+	heat = 0.0
+	_previous_band = "LOW"
+
+func add_heat(source: String, override_amount: float = NAN) -> void:
+	var amount = override_amount if not is_nan(override_amount) else HEAT_SOURCES.get(source, 0.0)
+	# Capture the band BEFORE the heat change so the audit edge can be detected.
+	var prior_band := _previous_band
 	heat = clamp(heat + amount, 0.0, MAX_HEAT)
 	EventBus.heat_changed.emit(heat)
 	_check_band_change()
 	if heat >= MAX_HEAT:
 		EventBus.raid_triggered.emit()
-	elif heat >= 75.0 and _previous_band not in ["CRITICAL", "MAXIMUM"]:
+	elif heat >= 75.0 and prior_band not in ["CRITICAL", "MAXIMUM"]:
 		EventBus.audit_triggered.emit()
 
 func decay() -> void:
@@ -56,7 +73,7 @@ func _check_band_change() -> void:
 		EventBus.heat_band_changed.emit(current)
 
 func _on_trade_executed(result: Dictionary) -> void:
-	var src = "trade_" + result.get("order_type", "long").to_lower()
+	var src = ORDER_HEAT.get(result.get("order_type", "LONG"), "trade_long")
 	add_heat(src)
 	if result.get("perfect_timing", false):
 		add_heat("perfect_timing")

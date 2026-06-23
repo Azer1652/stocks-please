@@ -9,7 +9,8 @@ func initialize(seed: int) -> void:
 func get_prices(ticker: String, count: int = 30) -> Array[float]:
 	if ticker not in _price_series:
 		_generate_series(ticker, count)
-	return _price_series[ticker]
+	var series: Array[float] = _price_series[ticker]
+	return series
 
 func _generate_series(ticker: String, count: int) -> void:
 	var series: Array[float] = []

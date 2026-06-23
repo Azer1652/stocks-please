@@ -11,6 +11,11 @@ func _ready() -> void:
 	position.x = CLOSED_X
 	_load_rules_for_day(GameState.day_number)
 
+func _unhandled_input(event: InputEvent) -> void:
+	# TAB slides the rulebook in/out during the INBOX phase.
+	if event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
+		toggle()
+
 func toggle() -> void:
 	_is_open = not _is_open
 	var tween = create_tween()

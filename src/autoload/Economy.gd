@@ -9,6 +9,9 @@ var margin_borrowed: float = 0.0
 func _ready() -> void:
 	EventBus.trade_executed.connect(_on_trade_executed)
 
+func reset() -> void:
+	margin_borrowed = 0.0
+
 func build_invoice(_day: int) -> Array:
 	var items: Array = []
 	items.append({"label": "Daily Rent",      "amount": -DAILY_RENT})

@@ -1,0 +1,33 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/HeatMeter.gd" id="1"]
+
+[node name="HeatMeter" type="Control"]
+offset_left = 1760.0
+offset_top = 40.0
+offset_right = 1900.0
+offset_bottom = 300.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Frame" type="ColorRect" parent="."]
+offset_right = 40.0
+offset_top = 0.0
+offset_bottom = 200.0
+mouse_filter = 2
+color = Color(0.15, 0.15, 0.18, 1)
+
+[node name="MercuryBar" type="ColorRect" parent="."]
+offset_top = 0.0
+offset_right = 40.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0, 1, 0, 1)
+
+[node name="BandLabel" type="Label" parent="."]
+offset_left = 50.0
+offset_top = 0.0
+offset_right = 200.0
+offset_bottom = 36.0
+mouse_filter = 2
+text = "HEAT: LOW"

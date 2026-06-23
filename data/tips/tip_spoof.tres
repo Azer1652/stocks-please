@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TipRes" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/resources/TipRes.gd" id="1"]
+[ext_resource type="Resource" path="res://data/companies/microa.tres" id="2"]
+[ext_resource type="Resource" path="res://data/executives/halloran.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+company = ExtResource("2")
+executive = ExtResource("3")
+direction = 1
+event_text = "MICRO buyout imminent. Load up before open."
+issued_day = 1
+maturity_day = 1
+window_days = 1
+chain_id = ""
+chain_part = 0
+chain_total = 1
+discrepancies = Array[String](["TICKER_SPOOF"])
+is_sting = false
+true_confidence = 0.0

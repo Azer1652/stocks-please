@@ -9,18 +9,27 @@ var leverage: float = 1.0
 @onready var execute_button: Button      = $TerminalUI/InsiderPanel/ExecuteButton
 @onready var balance_label: Label        = $TerminalUI/TopBar/BalanceLabel
 @onready var day_label: Label            = $TerminalUI/TopBar/DayLabel
+@onready var ticker_label: Label         = $TerminalUI/InsiderPanel/TickerLabel
+@onready var leverage_slider             = $TerminalUI/InsiderPanel/LeverageSlider
+@onready var close_market_button: Button = $TerminalUI/CloseMarketButton
 
 func _ready() -> void:
-	EventBus.phase_changed.connect(func(p): visible = (p == DayManager.PHASE_TERMINAL))
+	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.ticker_unlocked.connect(func(t): selected_ticker = t; _refresh_ui())
 	EventBus.balance_changed.connect(func(b): balance_label.text = "$" + str(snapped(b, 0.01)))
 	execute_button.pressed.connect(_on_execute)
+	leverage_slider.leverage_changed.connect(set_leverage)
+	close_market_button.pressed.connect(func(): DayManager.enter_phase(DayManager.PHASE_LEDGER))
 	visible = false
 
-func _process(_delta: float) -> void:
-	var mat = $MonitorSprite2D.material as ShaderMaterial
-	if mat:
-		mat.set_shader_parameter("time_uniform", Time.get_ticks_msec() / 1000.0)
+func _on_phase_changed(p: String) -> void:
+	visible = (p == DayManager.PHASE_TERMINAL)
+	if visible:
+		_refresh_ui()
+
+# NOTE: The CRT-on-a-monitor presentation (SubViewport + crt.gdshader) is deferred to
+# M6. For the slice the terminal UI renders directly; crt.gdshader stays in src/fx/ for
+# later. When reintroduced, nest TerminalUI in a SubViewport and drive time_uniform here.
 
 func set_order_type(type: String) -> void:
 	order_type = type
@@ -68,3 +77,9 @@ func _refresh_ui() -> void:
 	confidence_bar.value = 75.0
 	day_label.text = "DAY " + str(GameState.day_number) + " — MARKET OPEN"
 	balance_label.text = "$" + str(snapped(GameState.balance, 0.01))
+	if selected_ticker == "":
+		ticker_label.text = "No tickers unlocked — approve a tip first."
+		execute_button.disabled = true
+	else:
+		ticker_label.text = "Selected: " + selected_ticker + "  (LONG, $%d)" % int(position_size)
+		execute_button.disabled = false

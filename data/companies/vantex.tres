@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CompanyRes" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/resources/CompanyRes.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Vantex Capital Group"
+ticker = "VNTX"
+sector = "MID"
+registry_address = "One Exchange Plaza, Floor 22"
+founded_year = 1986

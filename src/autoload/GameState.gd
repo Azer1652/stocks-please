@@ -28,6 +28,23 @@ var approved_tickers: Array[String] = []
 func _ready() -> void:
 	EventBus.trade_executed.connect(_on_trade_executed)
 
+# Restores a fresh campaign. Autoloads persist across reload_current_scene(), so this
+# must be called explicitly when starting a new run (e.g. from the ending screen).
+func reset() -> void:
+	balance = 25000.0
+	debt = 2000000.0
+	day_number = 1
+	act = 1
+	path = "UNDECIDED"
+	insider_trades_executed = 0
+	broker_trust = 50.0
+	unlocked_order_types = ["LONG"]
+	unlocked_tiers = [1]
+	owned_upgrades = []
+	pending_tips = []
+	board_capacity = 4
+	approved_tickers = []
+
 func add_balance(amount: float) -> void:
 	balance += amount
 	EventBus.balance_changed.emit(balance)

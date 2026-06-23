@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CompanyRes" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/resources/CompanyRes.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Microa Therapeutics"
+ticker = "MICRO"
+sector = "BIO"
+registry_address = "14 Research Blvd, Suite 400"
+founded_year = 1998

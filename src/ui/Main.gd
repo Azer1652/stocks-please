@@ -1,10 +1,11 @@
 extends Node
 
-@onready var desk_scene:     Node    = $DeskScene
-@onready var terminal_scene: Node    = $TerminalScene
-@onready var ledger_scene:   Node    = $LedgerScene
-@onready var phone_scene:    Node    = $PhoneScene
-@onready var ending_screen:  Control = $EndingScreen
+@onready var desk_scene:     CanvasItem = $DeskScene
+@onready var terminal_scene: CanvasItem = $TerminalScene
+@onready var ledger_scene:   CanvasItem = $LedgerScene
+@onready var phone_scene:    CanvasItem = $PhoneScene
+@onready var ending_screen:  Control    = $EndingScreen
+@onready var hud:            CanvasLayer = $HUD
 
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
@@ -29,4 +30,5 @@ func _on_phase_changed(phase: String) -> void:
 		_:
 			if phase.begins_with("ENDING"):
 				ending_screen.visible = true
+				hud.visible = false
 				ending_screen.show_ending(phase)

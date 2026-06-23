@@ -11,6 +11,9 @@ func register_document(doc: Node) -> void:
 
 func set_held_document(doc: Node) -> void:
 	held_document = doc
+	# Drop any documents that have been shredded/approved (queue_free'd) so we never
+	# touch a freed instance.
+	all_documents = all_documents.filter(func(d): return is_instance_valid(d))
 	var others = all_documents.filter(func(d): return d != doc)
 	for i in others.size():
 		others[i].z_index = i

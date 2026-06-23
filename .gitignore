@@ -1,0 +1,13 @@
+# Godot 4 generated files
+.godot/
+.import/
+export_presets.cfg
+*.translation
+
+# Build artifacts
+builds/
+*.tmp
+
+# OS / editor
+.DS_Store
+*~

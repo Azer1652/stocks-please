@@ -21,7 +21,14 @@ const ENDINGS: Dictionary = {
 
 func _ready() -> void:
 	visible = false
-	restart_button.pressed.connect(func(): get_tree().reload_current_scene())
+	restart_button.pressed.connect(_on_restart)
+
+func _on_restart() -> void:
+	# Autoloads persist across reload_current_scene(), so wipe run state first.
+	GameState.reset()
+	HeatSystem.reset()
+	Economy.reset()
+	get_tree().reload_current_scene()
 
 func show_ending(ending_id: String) -> void:
 	visible = true
