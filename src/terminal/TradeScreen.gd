@@ -28,6 +28,9 @@ var _public_short_btn: Button
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.ticker_unlocked.connect(func(t): selected_ticker = t; _refresh_ui())
+	# The selection must not survive the day: begin_day() wipes the approvals, so a
+	# stale selected_ticker would re-enable EXECUTE forever after a single approval.
+	EventBus.day_advanced.connect(func(_n): selected_ticker = "")
 	EventBus.balance_changed.connect(func(b): balance_label.text = "$" + str(snapped(b, 0.01)))
 	execute_button.pressed.connect(_on_execute)
 	leverage_slider.leverage_changed.connect(set_leverage)
@@ -57,12 +60,20 @@ func _on_execute() -> void:
 		return
 	var confidence: float = GameState.ticker_confidence.get(selected_ticker, 0.5)
 	var result = _resolve_trade(confidence)
+	# The edge is single-use and the button locks during resolution — an unlocked
+	# ticker could otherwise be re-executed for the identical (seeded) payout forever.
+	GameState.consume_ticker(selected_ticker)
+	execute_button.disabled = true
 	EventBus.trade_executed.emit(result)
-	$ResolutionFX.play(result)
+	await $ResolutionFX.play(result)
+	selected_ticker = GameState.approved_tickers[0] if not GameState.approved_tickers.is_empty() else ""
+	_refresh_ui()
 
 func _resolve_trade(confidence: float) -> Dictionary:
 	var rng = RandomNumberGenerator.new()
-	rng.seed = GameState.day_number * 1000 + GameState.approved_tickers.size()
+	# Seeded for reproducibility (GODOT_PLAN §12), but unique per trade: the executed-
+	# trade counter advances the seed so repeat trades don't replay the same outcome.
+	rng.seed = GameState.day_number * 1000 + GameState.insider_trades_executed
 
 	var mean     = 0.15 * confidence * (1.0 if order_type == "LONG" else -1.0)
 	var variance = 0.25 * (1.0 - confidence) + 0.05

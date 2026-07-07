@@ -27,6 +27,9 @@ var approved_tickers: Array[String] = []
 # Per-ticker confidence (0–1), set when a tip is approved based on how thoroughly the
 # player verified it (GDD §5.3). Cleared each day with approved_tickers.
 var ticker_confidence: Dictionary = {}
+# Per-ticker direction from the tip (+1 long / -1 short) — the terminal places the
+# order that matches the tip (GDD §5.3 "direction edge").
+var ticker_direction: Dictionary = {}
 
 func _ready() -> void:
 	EventBus.trade_executed.connect(_on_trade_executed)
@@ -48,6 +51,7 @@ func reset() -> void:
 	board_capacity = 4
 	approved_tickers = []
 	ticker_confidence = {}
+	ticker_direction = {}
 
 func add_balance(amount: float) -> void:
 	balance += amount
@@ -64,15 +68,24 @@ func reduce_debt(amount: float) -> void:
 	debt = max(0.0, debt - amount)
 	EventBus.debt_changed.emit(debt)
 
-func approve_ticker(ticker: String, confidence: float = 0.5) -> void:
+func approve_ticker(ticker: String, confidence: float = 0.5, direction: int = 1) -> void:
 	if ticker not in approved_tickers:
 		approved_tickers.append(ticker)
 		ticker_confidence[ticker] = confidence
+		ticker_direction[ticker] = direction
 		EventBus.ticker_unlocked.emit(ticker)
+
+# An insider edge is single-use: executing the trade burns the unlock (GDD §5.4
+# "don't sit on alpha" — and the anti-exploit for re-executing the same tip).
+func consume_ticker(ticker: String) -> void:
+	approved_tickers.erase(ticker)
+	ticker_confidence.erase(ticker)
+	ticker_direction.erase(ticker)
 
 func begin_day() -> void:
 	approved_tickers.clear()
 	ticker_confidence.clear()
+	ticker_direction.clear()
 
 func pin_tip(tip: Resource) -> bool:
 	if pending_tips.size() >= board_capacity:
