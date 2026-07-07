@@ -12,9 +12,14 @@ func _ready() -> void:
 	_load_rules_for_day(GameState.day_number)
 
 func _unhandled_input(event: InputEvent) -> void:
-	# TAB slides the rulebook in/out during the INBOX phase.
-	if event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
+	# TAB slides the rulebook in/out during the INBOX phase only. Hidden nodes still
+	# receive _unhandled_input, so gate on visibility or the book silently toggles
+	# from other phases.
+	if not is_visible_in_tree():
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		toggle()
+		get_viewport().set_input_as_handled()
 
 func toggle() -> void:
 	_is_open = not _is_open

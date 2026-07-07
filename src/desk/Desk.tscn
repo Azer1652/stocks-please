@@ -70,4 +70,5 @@ offset_left = 1620.0
 offset_top = 20.0
 offset_right = 1900.0
 offset_bottom = 72.0
+focus_mode = 0
 text = "GO TO MARKET →"
