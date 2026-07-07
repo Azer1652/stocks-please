@@ -21,6 +21,12 @@ var _public_trade_days: Array[int] = []
 # A small fee/spread drag so careless public trading slowly bleeds (GDD §5.6).
 const PUBLIC_FEE_RATE: float = 0.01
 
+# Small, capped edge for reading the tape (GDD §5.6: "the only edge comes from the
+# player reading the chart and public info well, and it's capped low"). The underlying
+# move tilts toward the visible chart trend, so trading WITH the trend has slightly
+# positive EV before fees — and against it, slightly negative.
+const TREND_BIAS: float = 0.012
+
 func _ready() -> void:
 	# Default seed; DayManager reseeds for a fresh campaign.
 	_rng.seed = 1
@@ -89,8 +95,13 @@ func resolve_public_trade(order: Dictionary) -> Dictionary:
 		_public_trade_days.append(today)
 	var size: float = order.get("position_size", 0.0)
 	var direction: float = 1.0 if order.get("order_type", "LONG") == "LONG" else -1.0
-	# Underlying move the player bet on, drawn from real market variance.
+	# Underlying move the player bet on: real market variance, tilted slightly toward
+	# the chart trend so chart-reading is worth something (see TREND_BIAS).
 	var move := _rng.randf_range(-0.06, 0.06)
+	var ticker: String = order.get("ticker", "")
+	if ticker != "":
+		var series := get_prices(ticker)
+		move += TREND_BIAS * signf(series[-1] - series[0])
 	var gross := size * direction * move
 	var fee := size * PUBLIC_FEE_RATE
 	return {
