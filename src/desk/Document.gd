@@ -32,7 +32,9 @@ func _ready() -> void:
 func _populate_from_tip() -> void:
 	var ticker: String = tip_data.display_ticker if tip_data.display_ticker != "" else tip_data.company.ticker
 	ticker_label.text = "TIP FAX — " + ticker
-	event_label.text  = tip_data.event_text
+	# The issue date must be readable on the fax itself, or the Rulebook's freshness
+	# rule (FRESH_2D) is impossible to apply. The desk HUD shows the current day.
+	event_label.text = "DATED: DAY %d\n\n%s" % [tip_data.issued_day, tip_data.event_text]
 
 	if tip_data.executive:
 		uv_info_label.text = "SIGNED: %s\n%s\nUID: %04d" % [

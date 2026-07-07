@@ -49,7 +49,11 @@ func _spawn_documents() -> void:
 		documents_parent.add_child(doc)
 
 func _on_focus_spent(_amount: int, remaining: int) -> void:
-	focus_label.text = "FOCUS: " + str(remaining)
+	focus_label.text = _hud_text(remaining)
 
 func _refresh_focus_label() -> void:
-	focus_label.text = "FOCUS: " + str(DayManager.focus_remaining)
+	focus_label.text = _hud_text(DayManager.focus_remaining)
+
+# The current day must be visible at the desk or dated faxes can't be judged stale.
+func _hud_text(focus: int) -> String:
+	return "DAY %d — FOCUS: %d" % [GameState.day_number, focus]
