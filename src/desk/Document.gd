@@ -24,7 +24,7 @@ var _examined_tools: Dictionary = {}
 func _ready() -> void:
 	add_to_group("document")
 	add_to_group("draggable")
-	mouse_entered.connect(func(): if not _is_held: highlight.visible = true)
+	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(func(): highlight.visible = false)
 	if tip_data:
 		_populate_from_tip()
@@ -54,6 +54,10 @@ func _input_event(_viewport, event: InputEvent, _shape_idx: int) -> void:
 		var controller := get_tree().get_first_node_in_group("drag_controller")
 		if controller:
 			controller.request_grab(get_global_mouse_position())
+
+func _on_mouse_entered() -> void:
+	if not _is_held:
+		highlight.visible = true
 
 func contains_point(point: Vector2) -> bool:
 	var local := to_local(point)
