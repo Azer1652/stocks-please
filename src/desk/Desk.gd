@@ -1,15 +1,21 @@
 extends Node2D
 
 const DOCUMENT_SCENE := preload("res://src/desk/Document.tscn")
-const TIP_POOL: Array[String] = [
-	"res://data/tips/tip_clean.tres",
-	"res://data/tips/tip_spoof.tres",
-	"res://data/tips/tip_sting.tres",
+# age_days = how many days before "today" the fax claims it was issued. Dates are
+# rebased to the current day on spawn — with absolute dates every tip went stale on
+# day 4 and the insider path died for the rest of the campaign. The tip_stale entry
+# is issued 4 days back on purpose so the FRESH_2D rule stays exercised (from day 5).
+const TIP_POOL: Array[Dictionary] = [
+	{"path": "res://data/tips/tip_clean.tres", "age_days": 0},
+	{"path": "res://data/tips/tip_spoof.tres", "age_days": 0},
+	{"path": "res://data/tips/tip_sting.tres", "age_days": 0},
+	{"path": "res://data/tips/tip_stale.tres", "age_days": 4},
 ]
 const SPAWN_POSITIONS: Array[Vector2] = [
-	Vector2(560, 520),
-	Vector2(900, 540),
-	Vector2(1240, 520),
+	Vector2(620, 520),
+	Vector2(940, 540),
+	Vector2(1260, 520),
+	Vector2(1380, 760),
 ]
 
 @onready var documents_parent: Node2D = $Documents
@@ -32,7 +38,11 @@ func _spawn_documents() -> void:
 		child.queue_free()
 
 	for i in TIP_POOL.size():
-		var tip: Resource = load(TIP_POOL[i])
+		var entry: Dictionary = TIP_POOL[i]
+		# duplicate() so rebasing the dates never mutates the cached .tres resource.
+		var tip: Resource = load(entry["path"]).duplicate()
+		tip.issued_day = max(1, GameState.day_number - int(entry["age_days"]))
+		tip.maturity_day = GameState.day_number
 		var doc := DOCUMENT_SCENE.instantiate()
 		doc.tip_data = tip
 		doc.position = SPAWN_POSITIONS[i]
