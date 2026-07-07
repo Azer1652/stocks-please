@@ -47,9 +47,6 @@ func _on_phase_changed(p: String) -> void:
 # M6. For the slice the terminal UI renders directly; crt.gdshader stays in src/fx/ for
 # later. When reintroduced, nest TerminalUI in a SubViewport and drive time_uniform here.
 
-func set_order_type(type: String) -> void:
-	order_type = type
-
 func set_leverage(value: float) -> void:
 	leverage = clamp(value, 1.0, 5.0)
 
@@ -75,7 +72,10 @@ func _resolve_trade(confidence: float) -> Dictionary:
 	# trade counter advances the seed so repeat trades don't replay the same outcome.
 	rng.seed = GameState.day_number * 1000 + GameState.insider_trades_executed
 
-	var mean     = 0.15 * confidence * (1.0 if order_type == "LONG" else -1.0)
+	# The terminal places the order that matches the verified tip: a short tip is
+	# traded as a SHORT, so the edge (positive mean) applies either way (GDD §5.3).
+	order_type = "SHORT" if GameState.ticker_direction.get(selected_ticker, 1) < 0 else "LONG"
+	var mean     = 0.15 * confidence
 	var variance = 0.25 * (1.0 - confidence) + 0.05
 
 	# Box-Muller normal sample — seeded so same day/position always resolves identically
@@ -88,16 +88,19 @@ func _resolve_trade(confidence: float) -> Dictionary:
 	if rng.randf() < 0.10:
 		pct = -abs(pct)
 
+	# Leverage above 1x is borrowed money: the order books as a margin trade, which
+	# accrues nightly interest in Economy and reads hotter to the regulator.
+	var executed_type: String = ("MARGIN_" + order_type) if leverage > 1.0 else order_type
+
 	return {
 		"ticker":        selected_ticker,
-		"order_type":    order_type,
+		"order_type":    executed_type,
 		"position":      position_size,
 		"leverage":      leverage,
 		"confidence":    confidence,
 		"outcome_pct":   pct,
 		"pl":            position_size * leverage * pct,
 		"is_insider":    true,
-		"perfect_timing": true,
 	}
 
 # --- Public market (no edge, ~0 Heat, PDT-throttled) -----------------------------
@@ -192,6 +195,7 @@ func _refresh_ui() -> void:
 		confidence_bar.value = 0.0
 	else:
 		var confidence: float = GameState.ticker_confidence.get(selected_ticker, 0.5)
+		order_type = "SHORT" if GameState.ticker_direction.get(selected_ticker, 1) < 0 else "LONG"
 		confidence_bar.value = confidence * 100.0
 		ticker_label.text = "Selected: %s  (%s, $%d, conf %d%%)" % [
 			selected_ticker, order_type, int(position_size), int(confidence * 100.0)

@@ -32,6 +32,8 @@ func settle_invoice(paid_items: Array) -> bool:
 		for item in paid_items:
 			if item.get("is_debt", false):
 				GameState.reduce_debt(-item["amount"])
+		# The day's borrowed margin is repaid with the invoice's interest line.
+		margin_borrowed = 0.0
 		EventBus.invoice_settled.emit()
 		return true
 	return false
@@ -40,6 +42,6 @@ func _on_trade_executed(result: Dictionary) -> void:
 	GameState.add_balance(result.get("pl", 0.0))
 	var order = result.get("order_type", "LONG")
 	if order in ["MARGIN_LONG", "MARGIN_SHORT"]:
-		margin_borrowed = result.get("position", 0.0) * (result.get("leverage", 1.0) - 1.0)
-	else:
-		margin_borrowed = 0.0
+		# Accumulate across the day — it used to be overwritten per trade and zeroed
+		# by any later cash trade, so interest was almost never actually charged.
+		margin_borrowed += result.get("position", 0.0) * (result.get("leverage", 1.0) - 1.0)

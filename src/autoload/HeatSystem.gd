@@ -9,6 +9,7 @@ const HEAT_SOURCES: Dictionary = {
 	"trade_margin":       6.0,
 	"trade_options":      10.0,
 	"perfect_timing":     8.0,
+	"outsized_leverage":  8.0,
 	"bribe_skipped":      5.0,
 	"sting_triggered":    30.0,
 	"sting_dodged":       -5.0,
@@ -80,5 +81,10 @@ func _on_trade_executed(result: Dictionary) -> void:
 		return
 	var src = ORDER_HEAT.get(result.get("order_type", "LONG"), "trade_long")
 	add_heat(src)
+	# "Statistically improbable conviction" (GDD §7.2): heavy leverage is a tell the
+	# player controls — unlike the old hardcoded perfect_timing flag on every trade,
+	# which guaranteed a raid after exactly 10 trades no matter how they played.
+	if result.get("leverage", 1.0) >= 3.0:
+		add_heat("outsized_leverage")
 	if result.get("perfect_timing", false):
 		add_heat("perfect_timing")
