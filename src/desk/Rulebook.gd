@@ -9,6 +9,9 @@ var _is_open = false
 
 func _ready() -> void:
 	position.x = CLOSED_X
+	# Reload on every day advance so day-gated rules (ruleset creep, GDD §4.1) can
+	# actually appear once rules move to data.
+	EventBus.day_advanced.connect(_load_rules_for_day)
 	_load_rules_for_day(GameState.day_number)
 
 func _unhandled_input(event: InputEvent) -> void:
