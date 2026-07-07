@@ -26,8 +26,6 @@ signal magnifier_activated(document: Node)
 @warning_ignore("unused_signal")
 signal uv_lamp_activated(document: Node)
 @warning_ignore("unused_signal")
-signal signature_overlay_activated(tip: Resource)
-@warning_ignore("unused_signal")
 signal tool_used(tool_name: String, cost: int)
 
 # Trade signals

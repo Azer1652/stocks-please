@@ -30,6 +30,11 @@ static func detect(tip: Resource, current_day: int) -> Array[String]:
 	if current_day - tip.issued_day > FRESHNESS_WINDOW_DAYS:
 		found.append(STALE_DATE)
 
+	# Unsigned memo: a legit tip always carries an executive signature block, revealed
+	# under the UV lamp (Rulebook rule UV_SIGNATURE). No executive on file = forgery.
+	if tip.executive == null:
+		found.append(SIGNATURE_MISMATCH)
+
 	# Internal contradiction: a "long" tip whose event describes bad news (or vice-versa).
 	var lower := tip.event_text.to_lower()
 	var bearish := false

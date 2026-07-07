@@ -37,8 +37,8 @@ func _load_rules_for_day(_day: int) -> void:
 		 "text": "The ticker symbol on the fax must match the Registry exactly. Case-sensitive."},
 		{"id": "FRESH_2D",
 		 "text": "A tip is stale if its issue date is more than 2 trading days before today. Shred stale tips."},
-		{"id": "SIGNATURE_MATCH",
-		 "text": "The executive signature on the source memo must match the Signature Card on file."},
+		{"id": "UV_SIGNATURE",
+		 "text": "Under the UV LAMP every legitimate tip shows its executive signature block. NO SIGNATURE under UV = forgery — shred it."},
 	]
 
 	for rule in rules:
