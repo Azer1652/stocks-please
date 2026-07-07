@@ -12,6 +12,8 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	owed_label.text = "OWED: $" + str(snapped(GameState.debt, 1.0))
-	var days_left = ACT_1_DEADLINE - GameState.day_number
+	# Today still counts: the fail check is day_number > deadline, so on day 1 of a
+	# 30-day deadline there are 30 trading days left, not 29.
+	var days_left = ACT_1_DEADLINE - GameState.day_number + 1
 	days_label.text = "DAYS LEFT: " + str(max(0, days_left))
 	modulate = Color(1.0, 0.2, 0.2) if days_left <= 5 else Color(1.0, 1.0, 1.0)
