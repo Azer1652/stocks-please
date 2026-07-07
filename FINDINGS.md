@@ -15,7 +15,7 @@ Status is updated per fix commit. Severity: **critical** breaks gameplay/economy
 | L5 | major | Terminal `TopBar` (60–1860) runs beneath `CloseMarketButton` (1620–1860): the right-aligned `BalanceLabel` renders behind the button. | `src/terminal/Terminal.tscn` | **FIXED** — TopBar ends at x 1580, clear of the button |
 | L6 | major | All scenes use fixed 1920×1080 offsets, but the stretch aspect is `expand`: non-16:9 windows stretch backgrounds while content stays pinned to the 1920 design region; `ScreenFlash` (fixed rect) won't cover wider windows. | `project.godot` | **FIXED** — stretch aspect set to `keep` (letterbox); every scene's fixed 1920×1080 layout is now always exactly what renders. Revisit if the UI later moves to anchors/containers |
 | L7 | minor | `DropTargets` is a later sibling than `Documents` with equal z — resting documents render *underneath* the shredder/approve boxes. | `src/desk/Desk.tscn` | **FIXED** — `Documents` layer at `z_index 10` (still below tools at 50 and the held doc at 100) |
-| L8 | minor | `ChartView` draws 29 candles at a fixed 10 px pitch (~290 px) inside a 680 px control — the chart huddles in the left half instead of filling its width. | `src/terminal/ChartView.gd` | OPEN |
+| L8 | minor | `ChartView` draws 29 candles at a fixed 10 px pitch (~290 px) inside a 680 px control — the chart huddles in the left half instead of filling its width. | `src/terminal/ChartView.gd` | **FIXED** — candle pitch derived from `size.x / (n-1)` |
 
 ## B. Input & dragging
 
