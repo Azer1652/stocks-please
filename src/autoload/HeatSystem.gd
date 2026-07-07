@@ -11,6 +11,7 @@ const HEAT_SOURCES: Dictionary = {
 	"perfect_timing":     8.0,
 	"bribe_skipped":      5.0,
 	"sting_triggered":    30.0,
+	"sting_dodged":       -5.0,
 	"win_streak":         3.0,
 	"decoy_trade":       -15.0,
 	"day_passive_decay":  -5.0,
