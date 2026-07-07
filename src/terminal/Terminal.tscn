@@ -76,7 +76,12 @@ offset_right = 1860.0
 offset_bottom = 92.0
 text = "CLOSE MARKET →"
 
-[node name="ResolutionFX" type="Node" parent="."]
+[node name="ResolutionFX" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("3")
 
 [node name="ChartLine" type="Line2D" parent="ResolutionFX"]

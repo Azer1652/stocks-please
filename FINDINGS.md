@@ -8,7 +8,7 @@ Status is updated per fix commit. Severity: **critical** breaks gameplay/economy
 
 | ID | Sev | Finding | Where | Status |
 |----|-----|---------|-------|--------|
-| L1 | critical | `ResolutionFX` is a plain `Node`, which breaks CanvasItem visibility propagation — `ChartLine`, `ResultLabel` and `ScreenFlash` ignore `Terminal.visible = false`. The green chart line draws over the desk in every phase from frame one; after a trade the "+$…" label persists into the ledger. | `src/terminal/Terminal.tscn` (ResolutionFX node), `src/terminal/ResolutionFX.gd` | OPEN |
+| L1 | critical | `ResolutionFX` is a plain `Node`, which breaks CanvasItem visibility propagation — `ChartLine`, `ResultLabel` and `ScreenFlash` ignore `Terminal.visible = false`. The green chart line draws over the desk in every phase from frame one; after a trade the "+$…" label persists into the ledger. | `src/terminal/Terminal.tscn` (ResolutionFX node), `src/terminal/ResolutionFX.gd` | **FIXED** — ResolutionFX is now a full-rect `Control` (mouse-ignore), so visibility cascades from Terminal |
 | L2 | major | Heat thermometer fills top-down: `MercuryBar` is anchored to the frame's top and the script only grows `size.y`, so rising heat pours down from the ceiling. | `src/ui/HeatMeter.tscn`, `src/ui/HeatMeter.gd:18` | OPEN |
 | L3 | major | HeatMeter `BandLabel` spans absolute x 1810→1960 on a 1920 viewport — long band names clip off-screen. Also the label text drops the `"HEAT: "` prefix after the first band change. | `src/ui/HeatMeter.tscn`, `src/ui/HeatMeter.gd:22` | OPEN |
 | L4 | major | `GoToMarketButton` (1620–1900 × 20–72) sits under the HeatMeter's region; the meter lives on a `CanvasLayer` so it overprints the button. | `src/desk/Desk.tscn`, `src/ui/HeatMeter.tscn` | OPEN |

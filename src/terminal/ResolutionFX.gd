@@ -1,4 +1,7 @@
-extends Node
+# Must be a CanvasItem (Control), not a plain Node: CanvasItem visibility only
+# propagates through CanvasItem parents, so as a Node the chart line / result label /
+# flash ignored Terminal.visible and drew on top of the desk in every phase.
+extends Control
 
 @onready var chart_line: Line2D      = $ChartLine
 @onready var result_label: Label     = $ResultLabel
