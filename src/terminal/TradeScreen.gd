@@ -2,8 +2,13 @@ extends Control
 
 var selected_ticker: String = ""
 var order_type: String = "LONG"
-var position_size: float = 1000.0
+var position_size: float = 1000.0   # derived from _position_pct × balance
 var leverage: float = 1.0
+
+# Position size as a percentage of the current balance, set by the position slider.
+# Sizing is the player's core risk decision (GDD §5.2/§5.3) — with a fixed $1000
+# position the $2M debt was mathematically unreachable.
+var _position_pct: float = 10.0
 
 # Public-market state (GDD §5.6) — the always-open honest path.
 var public_selected_ticker: String = ""
@@ -16,6 +21,8 @@ var public_selected_ticker: String = ""
 @onready var leverage_slider             = $TerminalUI/InsiderPanel/LeverageSlider
 @onready var close_market_button: Button = $TerminalUI/CloseMarketButton
 @onready var terminal_ui: Control        = $TerminalUI
+@onready var position_label: Label       = $TerminalUI/PositionRow/PositionLabel
+@onready var position_slider: HSlider    = $TerminalUI/PositionRow/PositionSlider
 
 # Built programmatically in _ready (see _build_public_panel).
 var _public_panel: VBoxContainer
@@ -31,9 +38,10 @@ func _ready() -> void:
 	# The selection must not survive the day: begin_day() wipes the approvals, so a
 	# stale selected_ticker would re-enable EXECUTE forever after a single approval.
 	EventBus.day_advanced.connect(func(_n): selected_ticker = "")
-	EventBus.balance_changed.connect(func(b): balance_label.text = "$" + str(snapped(b, 0.01)))
+	EventBus.balance_changed.connect(_on_balance_changed)
 	execute_button.pressed.connect(_on_execute)
 	leverage_slider.leverage_changed.connect(set_leverage)
+	position_slider.value_changed.connect(_on_position_pct_changed)
 	close_market_button.pressed.connect(func(): DayManager.enter_phase(DayManager.PHASE_LEDGER))
 	_build_public_panel()
 	visible = false
@@ -49,6 +57,18 @@ func _on_phase_changed(p: String) -> void:
 
 func set_leverage(value: float) -> void:
 	leverage = clamp(value, 1.0, 5.0)
+
+func _on_balance_changed(b: float) -> void:
+	balance_label.text = "$" + str(snapped(b, 0.01))
+	_update_position_size()
+
+func _on_position_pct_changed(v: float) -> void:
+	_position_pct = v
+	_update_position_size()
+
+func _update_position_size() -> void:
+	position_size = maxf(0.0, snappedf(GameState.balance * _position_pct / 100.0, 1.0))
+	position_label.text = "POSITION: $%d (%d%% of balance)" % [int(position_size), int(_position_pct)]
 
 # --- Insider trade (has edge + confidence + Heat) --------------------------------
 
@@ -189,6 +209,7 @@ func _refresh_public_controls() -> void:
 func _refresh_ui() -> void:
 	day_label.text = "DAY " + str(GameState.day_number) + " — MARKET OPEN"
 	balance_label.text = "$" + str(snapped(GameState.balance, 0.01))
+	_update_position_size()
 	if selected_ticker == "":
 		ticker_label.text = "No tickers unlocked — trade the public market →"
 		execute_button.disabled = true

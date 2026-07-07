@@ -68,6 +68,24 @@ layout_mode = 2
 disabled = true
 text = "EXECUTE TRADE"
 
+[node name="PositionRow" type="VBoxContainer" parent="TerminalUI"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 560.0
+offset_right = 660.0
+offset_bottom = 660.0
+
+[node name="PositionLabel" type="Label" parent="TerminalUI/PositionRow"]
+layout_mode = 2
+text = "POSITION: $2500 (10% of balance)"
+
+[node name="PositionSlider" type="HSlider" parent="TerminalUI/PositionRow"]
+layout_mode = 2
+min_value = 5.0
+max_value = 50.0
+step = 5.0
+value = 10.0
+
 [node name="CloseMarketButton" type="Button" parent="TerminalUI"]
 layout_mode = 0
 offset_left = 1620.0
