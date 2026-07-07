@@ -57,10 +57,18 @@ offset_right = 1220.0
 offset_bottom = 684.0
 text = "REMAINING DEBT: $0"
 
-[node name="PayButton" type="Button" parent="."]
+[node name="InstallmentButton" type="Button" parent="."]
 layout_mode = 0
 offset_left = 700.0
 offset_top = 720.0
 offset_right = 1220.0
 offset_bottom = 772.0
-text = "SETTLE INVOICE"
+text = "PAY TOWARD DEBT (optional)"
+
+[node name="PayButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 700.0
+offset_top = 790.0
+offset_right = 1220.0
+offset_bottom = 842.0
+text = "SETTLE INVOICE & END DAY"

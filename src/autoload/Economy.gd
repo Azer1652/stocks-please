@@ -12,6 +12,9 @@ func _ready() -> void:
 func reset() -> void:
 	margin_borrowed = 0.0
 
+# The invoice contains only the NON-NEGOTIABLE costs (rent, fees, interest).
+# Debt repayment is the player's choice — lump or chunks, via the Ledger's
+# optional installment action (GDD §6.2) — never a forced line item.
 func build_invoice(_day: int) -> Array:
 	var items: Array = []
 	items.append({"label": "Daily Rent",      "amount": -DAILY_RENT})
@@ -19,9 +22,6 @@ func build_invoice(_day: int) -> Array:
 	if margin_borrowed > 0.0:
 		var interest = margin_borrowed * MARGIN_INTEREST_RATE
 		items.append({"label": "Margin Interest", "amount": -interest})
-	if GameState.debt > 0.0:
-		var suggested = min(GameState.balance * 0.1, GameState.debt)
-		items.append({"label": "Debt Installment (suggested)", "amount": -suggested, "is_debt": true})
 	return items
 
 func settle_invoice(paid_items: Array) -> bool:
@@ -29,9 +29,6 @@ func settle_invoice(paid_items: Array) -> bool:
 	for item in paid_items:
 		total += item["amount"]
 	if GameState.subtract_balance(-total):
-		for item in paid_items:
-			if item.get("is_debt", false):
-				GameState.reduce_debt(-item["amount"])
 		# The day's borrowed margin is repaid with the invoice's interest line.
 		margin_borrowed = 0.0
 		EventBus.invoice_settled.emit()
