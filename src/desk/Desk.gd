@@ -12,7 +12,6 @@ const SPAWN_POSITIONS: Array[Vector2] = [
 	Vector2(1240, 520),
 ]
 
-@onready var drag_controller = $DragControllerNode
 @onready var documents_parent: Node2D = $Documents
 @onready var focus_label: Label = $HUD/FocusLabel
 @onready var go_to_market_button: Button = $HUD/GoToMarketButton
@@ -31,7 +30,6 @@ func _on_phase_changed(phase: String) -> void:
 func _spawn_documents() -> void:
 	for child in documents_parent.get_children():
 		child.queue_free()
-	drag_controller.all_documents.clear()
 
 	for i in TIP_POOL.size():
 		var tip: Resource = load(TIP_POOL[i])
@@ -39,7 +37,6 @@ func _spawn_documents() -> void:
 		doc.tip_data = tip
 		doc.position = SPAWN_POSITIONS[i]
 		documents_parent.add_child(doc)
-		drag_controller.register_document(doc)
 
 func _on_focus_spent(_amount: int, remaining: int) -> void:
 	focus_label.text = "FOCUS: " + str(remaining)

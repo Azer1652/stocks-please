@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://src/desk/Tool_Magnifier.gd" id="1"]
+[ext_resource type="Script" path="res://src/desk/DeskTool.gd" id="1"]
 
 [sub_resource type="CircleShape2D" id="shape"]
 radius = 60.0
@@ -10,6 +10,7 @@ input_pickable = true
 collision_layer = 8
 collision_mask = 2
 script = ExtResource("1")
+tool_name = "magnifier"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("shape")

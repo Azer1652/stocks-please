@@ -5,8 +5,8 @@ extends Area2D
 var _is_held: bool = false
 var _grab_offset: Vector2 = Vector2.ZERO
 
-const Z_RESTING = 0
-const Z_HELD    = 100
+# Half-extents of the 300x420 collision shape; used for cursor hit-testing.
+const HALF_SIZE := Vector2(150.0, 210.0)
 
 enum Face { NORMAL, UV_REVEALED }
 var _current_face: Face = Face.NORMAL
@@ -23,6 +23,7 @@ var _examined_tools: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("document")
+	add_to_group("draggable")
 	mouse_entered.connect(func(): if not _is_held: highlight.visible = true)
 	mouse_exited.connect(func(): highlight.visible = false)
 	if tip_data:
@@ -42,27 +43,31 @@ func _populate_from_tip() -> void:
 	else:
 		uv_info_label.text = "NO SIGNATURE\nUID: %04d" % tip_data.issued_day
 
+# Presses are forwarded to the DragController, which arbitrates which draggable (the
+# topmost under the cursor) actually starts moving — never this node directly.
+# Physics picking delivers the press to every overlapping Area2D, so grabbing here
+# would co-drag stacked papers. Release is handled globally by the controller.
 func _input_event(_viewport, event: InputEvent, _shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_begin_drag()
-		else:
-			_end_drag()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var controller := get_tree().get_first_node_in_group("drag_controller")
+		if controller:
+			controller.request_grab(get_global_mouse_position())
+
+func contains_point(point: Vector2) -> bool:
+	var local := to_local(point)
+	return abs(local.x) <= HALF_SIZE.x and abs(local.y) <= HALF_SIZE.y
+
+func begin_drag(point: Vector2) -> void:
+	_is_held = true
+	highlight.visible = false
+	_grab_offset = global_position - point
+
+func end_drag() -> void:
+	_is_held = false
 
 func _process(_delta: float) -> void:
 	if _is_held:
 		global_position = get_global_mouse_position() + _grab_offset
-
-func _begin_drag() -> void:
-	_is_held = true
-	_grab_offset = global_position - get_global_mouse_position()
-	z_index = Z_HELD
-	get_tree().get_first_node_in_group("drag_controller").set_held_document(self)
-
-func _end_drag() -> void:
-	_is_held = false
-	z_index = Z_RESTING
-	get_tree().get_first_node_in_group("drag_controller").release_document(self)
 
 func show_face(f: Face) -> void:
 	_current_face = f
