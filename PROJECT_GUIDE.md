@@ -146,10 +146,13 @@ A **Resource** is a saved data object. We define its *shape* with a script that 
 - `Desk.gd` / `Desk.tscn` — the room: lays out documents, tools, drop targets, the HUD.
 - `Document.gd` / `Document.tscn` — a draggable fax. Uses an `Area2D` so the mouse can
   "pick" it; we set its position to follow the cursor each frame (no physics).
-- `DragController.gd` — tracks which document is held and what it's dropped on.
-- `Shredder.gd` / `DocumentSlot.gd` — drop targets (destroy vs. approve a tip).
-- `Tool_Magnifier.gd` / `Tool_UVLamp.gd` — draggable inspection tools; overlapping a
-  document reveals its hidden face (and costs 1 Focus, once).
+- `DragController.gd` — the single drag arbiter: draggables forward mouse presses to
+  it, it grabs only the topmost one under the cursor, and it handles release globally
+  (so nothing sticks to the cursor). Also decides what a document was dropped on.
+- `Shredder.gd` / `DocumentSlot.gd` — drop targets (destroy vs. approve a tip). Both
+  run the Validator so every quadrant of the approve/shred outcome matrix applies.
+- `DeskTool.gd` (used by `Tool_Magnifier.tscn` / `Tool_UVLamp.tscn`) — draggable
+  inspection tools; overlapping a document reveals its hidden face (1 Focus, once).
 - `Rulebook.gd` (press **TAB**) and `RegistryTerminal.gd` — the reference material you
   check tips against.
 - `Validator.gd` — pure logic: given a tip and your APPROVE/SHRED choice, what's the

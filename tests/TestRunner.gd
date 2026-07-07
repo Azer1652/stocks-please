@@ -17,6 +17,7 @@ func _ready() -> void:
 	_test_validator()
 	_test_public_market()
 	_test_confidence()
+	_test_fix_regressions()
 	print("\nResult: %d checks, %d failure(s)" % [_checks, _failures])
 	get_tree().quit(_failures)
 
@@ -144,3 +145,59 @@ func _test_confidence() -> void:
 	GameState.begin_day()
 	_check(GameState.ticker_confidence.is_empty(),
 		"per-ticker confidence resets at the start of a day")
+
+# Regression coverage for the FINDINGS.md fixes.
+func _test_fix_regressions() -> void:
+	print("\n[FixRegressions]")
+
+	# G1/G2: an insider unlock is single-use and stores the tip's direction.
+	GameState.reset()
+	GameState.approve_ticker("MICRO", 0.9, -1)
+	_check(GameState.ticker_direction.get("MICRO") == -1,
+		"approve_ticker stores the tip's direction")
+	GameState.consume_ticker("MICRO")
+	_check(GameState.approved_tickers.is_empty(), "consume_ticker burns the unlock")
+	_check(GameState.ticker_confidence.is_empty(), "consume_ticker clears confidence")
+	_check(GameState.ticker_direction.is_empty(), "consume_ticker clears direction")
+
+	# I4: an unsigned memo (no executive) is a detectable forgery — the sting's tell.
+	var sting = load("res://data/tips/tip_sting.tres")
+	_check(Validator.SIGNATURE_MISMATCH in Validator.detect(sting, 1),
+		"a tip without an executive signature is detectable (UV_SIGNATURE)")
+
+	# G3: dodging a sting bleeds heat via the sting_dodged source.
+	HeatSystem.reset()
+	HeatSystem.heat = 20.0
+	HeatSystem.add_heat("sting_dodged")
+	_check(HeatSystem.heat == 15.0, "shredding a sting cools heat (sting_dodged)")
+
+	# G7: margin accumulates across the day and is repaid at settlement.
+	GameState.reset()
+	Economy.reset()
+	EventBus.trade_executed.emit({"pl": 0.0, "order_type": "MARGIN_LONG",
+		"position": 1000.0, "leverage": 3.0, "is_insider": false})
+	EventBus.trade_executed.emit({"pl": 0.0, "order_type": "MARGIN_SHORT",
+		"position": 1000.0, "leverage": 2.0, "is_insider": false})
+	_check(Economy.margin_borrowed == 3000.0, "margin borrowing accumulates across trades")
+	_check(Economy.settle_invoice(Economy.build_invoice(1)), "invoice with interest settles")
+	_check(Economy.margin_borrowed == 0.0, "settlement repays the borrowed margin")
+
+	# G8: the invoice no longer carries a forced debt installment.
+	GameState.reset()
+	Economy.reset()
+	for item in Economy.build_invoice(1):
+		_check(not item.get("is_debt", false), "invoice item '%s' is not a debt installment" % item["label"])
+
+	# M5: public trades tilt toward the visible chart trend (with-trend beats fee).
+	MarketSim.initialize(42)
+	var series: Array[float] = MarketSim.get_prices("ACME")
+	var trend_up: bool = series[-1] - series[0] > 0.0
+	var total := 0.0
+	for i in 200:
+		var r = MarketSim.resolve_public_trade({"ticker": "ACME",
+			"order_type": "LONG" if trend_up else "SHORT",
+			"position_size": 1000.0, "day": 1, "is_day_trade": false})
+		total += r["pl"]
+	# Without the trend bias the expected total is exactly -2000 (pure fee drag);
+	# with it, about +400. -1000 separates the two by ~2 sigma each way.
+	_check(total > -1000.0, "trading with the trend roughly offsets the fee drag over 200 trades")
