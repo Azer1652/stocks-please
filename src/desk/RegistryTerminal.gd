@@ -18,10 +18,14 @@ func _ready() -> void:
 	ticker_input.text_submitted.connect(_on_lookup)
 
 func _on_lookup(text: String) -> void:
+	var ticker = text.strip_edges().to_upper()
+	# An empty submit shouldn't cost anything — Focus is only spent on real queries.
+	if ticker == "":
+		status_label.text = "AWAITING QUERY"
+		return
 	if not DayManager.spend_focus(1):
 		status_label.text = "OUT OF FOCUS"
 		return
-	var ticker = text.strip_edges().to_upper()
 	if ticker in REGISTRY:
 		var record = REGISTRY[ticker]
 		company_label.text = record["display_name"]
