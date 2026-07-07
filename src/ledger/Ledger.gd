@@ -76,4 +76,4 @@ func _on_pay() -> void:
 		t.tween_property(total_lbl, "modulate", Color(1.0, 0.0, 0.0), 0.1)
 		t.tween_property(total_lbl, "modulate", Color(1.0, 1.0, 1.0), 0.1)
 		await t.finished
-		EventBus.phase_changed.emit("ENDING_MARGIN_CALLED")
+		DayManager.trigger_ending("ENDING_MARGIN_CALLED")

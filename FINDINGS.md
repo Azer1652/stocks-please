@@ -47,6 +47,6 @@ Status is updated per fix commit. Severity: **critical** breaks gameplay/economy
 |----|-----|---------|-------|--------|
 | M1 | minor | DebtClock off-by-one: day 1 shows "DAYS LEFT: 29" for a 30-trading-day deadline (fail check is `day > 30`). | `src/ui/DebtClock.gd:15` | **FIXED** — today counts: `deadline − day + 1` |
 | M2 | minor | Rulebook loads its rules once in `_ready()` and never refreshes on `day_advanced` — day-gated rules could never appear. | `src/desk/Rulebook.gd` | **FIXED** — reloads on `day_advanced` |
-| M3 | minor | Ledger's fail path emits `phase_changed` directly on the bus, bypassing `DayManager` — `current_phase` and the visible screen drift apart. Endings need a single entry point. | `src/ledger/Ledger.gd:52`, `src/autoload/DayManager.gd` | OPEN |
+| M3 | minor | Ledger's fail path emits `phase_changed` directly on the bus, bypassing `DayManager` — `current_phase` and the visible screen drift apart. Endings need a single entry point. | `src/ledger/Ledger.gd:52`, `src/autoload/DayManager.gd` | **FIXED** — `DayManager.trigger_ending()` sets `current_phase`, stops the clock, and emits; all ending paths route through it |
 | M4 | minor | Registry lookup burns 1 Focus even for an empty query. | `src/desk/RegistryTerminal.gd:20` | OPEN |
 | M5 | minor | `public_info()` headlines (momentum up/down) have zero correlation with `resolve_public_trade()` (pure `randf`) — reading the tape, the stated point of the honest path, does nothing. GDD §5.6 wants a small, capped skill edge. | `src/autoload/MarketSim.gd` | OPEN |

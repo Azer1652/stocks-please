@@ -73,8 +73,16 @@ func _on_focus_exhausted() -> void:
 	if current_phase == PHASE_INBOX:
 		_end_inbox_phase()
 
+# Single entry point for endings: keeps current_phase in sync with the screen the
+# player is looking at (emitting phase_changed from elsewhere let them drift apart)
+# and stops the Phase-1 clock so it can't keep ticking behind the ending.
+func trigger_ending(ending_id: String) -> void:
+	current_phase = ending_id
+	_clock_running = false
+	EventBus.phase_changed.emit(ending_id)
+
 func _on_raid_triggered() -> void:
-	EventBus.phase_changed.emit("ENDING_RAID")
+	trigger_ending("ENDING_RAID")
 
 func _mature_pending_tips() -> void:
 	var day = GameState.day_number
@@ -89,18 +97,18 @@ func _mature_pending_tips() -> void:
 # Returns true if an ending was triggered (so advance_day stops before starting a day).
 func _check_win_fail() -> bool:
 	if GameState.balance < 0.0:
-		EventBus.phase_changed.emit("ENDING_MARGIN_CALLED")
+		trigger_ending("ENDING_MARGIN_CALLED")
 		return true
 	elif GameState.debt <= 0.0 and GameState.act == 1:
 		# Debt cleared = survived Act I (GDD §10). In this vertical slice that is the win
 		# screen; a player who never touched an insider tip earns the Clean Hands variant.
 		GameState.act = 2
 		if GameState.is_ending_reachable("CLEAN_HANDS"):
-			EventBus.phase_changed.emit("ENDING_CLEAN_HANDS")
+			trigger_ending("ENDING_CLEAN_HANDS")
 		else:
-			EventBus.phase_changed.emit("ENDING_ACT1_CLEARED")
+			trigger_ending("ENDING_ACT1_CLEARED")
 		return true
 	elif GameState.day_number > 30 and GameState.debt > 0.0:
-		EventBus.phase_changed.emit("ENDING_TERMINATED")
+		trigger_ending("ENDING_TERMINATED")
 		return true
 	return false
