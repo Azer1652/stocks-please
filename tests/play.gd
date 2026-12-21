@@ -4,7 +4,7 @@ extends Node
 ## godot tests/play.tscn -- --windowed days=5 path=syndicate seed=7 shots=/tmp/x speed=4
 
 var main: Node
-var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": ""}
+var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": ""}
 var fails := 0
 var steps := 0
 var at := Vector2(320, 180)
@@ -12,6 +12,7 @@ var _n := 0
 
 
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
 	for a in OS.get_cmdline_user_args():
 		if "=" in a: opt[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	if opt.shots != "": DirAccess.make_dir_recursive_absolute(opt.shots)
@@ -31,6 +32,10 @@ func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
 		print("FAIL day %d: %s" % [Game.day, what])
+		if fails >= 5:
+			print("PLAY gave up after 5 failures")
+			get_tree().quit(1)
+			await get_tree().create_timer(9999.0).timeout
 		await shot("FAIL")
 
 
@@ -44,6 +49,11 @@ func wait(s: float) -> void:
 
 
 func _send(ev: InputEventMouse) -> void:
+	if DisplayServer.get_name() == "headless":      # no window to click in: hand it to the game's own viewport
+		ev.position = at
+		ev.global_position = at
+		main.port.push_input(ev)
+		return
 	var k := Vector2(get_window().size) / Vector2(640, 360)
 	ev.position = at * k
 	ev.global_position = ev.position
@@ -197,6 +207,7 @@ func run() -> void:
 
 
 func day() -> void:
+	print("day %d  cash %s  debt %s  heat %.0f  trust %.0f" % [Game.day, Cal.money(Game.cash), Cal.money(Game.debt), Game.heat, Game.trust])
 	await phase("morning")
 	var m: Morning = main.stage
 	await wait(0.4)
@@ -217,6 +228,7 @@ func day() -> void:
 		await phase("night")
 		await night()
 		return
+	if opt.tour != "": await tour(m)
 	while not Game.queued().is_empty() and Game.time < Game.BELL - 12: await packet(m)
 	if not is_instance_valid(m) or main.phase != "morning": return
 	if Game.note.get("status", "") == "open":
@@ -228,6 +240,50 @@ func day() -> void:
 			await check(Game.note.status == "kept", "the Broker's note went into the tray")
 	await wait(0.5)
 	await trade(m)
+
+
+## The things a day does not strictly need: the book, the pause menu, leaving and coming back.
+func tour(m: Morning) -> void:
+	opt.tour = ""
+	var book: Paper = m.items.get_children().filter(func(n: Node) -> bool: return n is Paper and n.kind == "book")[0]
+	await click(book.position + Vector2(20, 40))
+	await check(book.kind == "open_book", "the rule book opens")
+	await wait(0.2)
+	for tab: String in ["RULES", "CONTACTS", "MARKS"]:
+		await click(book.position + book.fields["tab." + tab].get_center())
+		await check(book.tab == tab, "turned to " + tab)
+		await wait(0.1)
+		await shot("book_" + tab)
+	if book.fields.has("tab.TURN"): await click(book.position + book.fields["tab.TURN"].get_center())
+	await click(book.position + book.fields["tab.SHUT"].get_center())
+	await check(book.kind == "book", "the rule book shuts")
+	await escape()
+	await check(main.menu != null and get_tree().paused, "Esc pauses")
+	var before := Opts.clock
+	await wait_real(0.1)
+	await shot("paused")
+	await press_in(main.menu, "clock")
+	await check(Opts.clock != before, "the clock option changes")
+	Opts.clock = before
+	await press_in(main.menu, "back")
+	await check(main.menu == null and not get_tree().paused, "and lets go again")
+
+
+func escape() -> void:
+	var e := InputEventKey.new()
+	e.keycode = KEY_ESCAPE
+	e.pressed = true
+	Input.parse_input_event(e)
+	await frames(3)
+
+
+func wait_real(s: float) -> void:
+	await get_tree().create_timer(s, true).timeout
+
+
+func press_in(v: View, id: String) -> void:
+	await frames(3)
+	await click(v.zone_center(id))
 
 
 func trade(m: Morning) -> void:
@@ -462,3 +518,16 @@ func night() -> void:
 	await press("sleep")
 	await until("tomorrow", func() -> bool: return Game.day == d + 1 or Game.ending != "", 20)
 	if Game.ending == "": await check(Game.has_save(), "saved overnight")
+	if opt.has("resume") and Game.day == 2:
+		# walk out on day two and come back to it
+		await phase("morning")
+		var was := [Game.cash, Game.debt, Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company)]
+		await escape()
+		await press_in(main.menu, "quit")
+		await press_in(main.menu, "quit")
+		await phase("title")
+		await wait(1.4)
+		await shot("title_continue")
+		await press("continue")
+		await phase("morning")
+		await check(Game.day == 2 and was == [Game.cash, Game.debt, Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company)], "continue brings back the same morning")

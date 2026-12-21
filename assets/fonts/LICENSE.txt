@@ -1,0 +1,67 @@
+Bitmap fonts in this folder were converted from the X.Org font packages xfonts-base (fix*) and
+xfonts-75dpi (tim*, helv*, cour*) with tools/gen_fonts.py. Their notices follow.
+
+==================== misc-fixed (fix4x6 ... fix10x20) ====================
+Public domain font. Share and enjoy.
+
+==================== xfonts-75dpi (tim*, helv*, cour*) ====================
+This package contains the font-adobe-75dpi, font-bh-75dpi,
+font-bh-lucidatypewriter-75dpi and font-bitstream-75dpi tarballs
+downloaded from: https://xorg.freedesktop.org/releases/individual/font/
+
+font-adobe-75dpi:
+  Copyright 1984-1989, 1994 Adobe Systems Incorporated.
+  Copyright 1988, 1994 Digital Equipment Corporation.
+
+  Adobe is a trademark of Adobe Systems Incorporated which may be
+  registered in certain jurisdictions.
+  Permission to use these trademarks is hereby granted only in
+  association with the images described in this file.
+
+  Permission to use, copy, modify, distribute and sell this software
+  and its documentation for any purpose and without fee is hereby
+  granted, provided that the above copyright notices appear in all
+  copies and that both those copyright notices and this permission
+  notice appear in supporting documentation, and that the names of
+  Adobe Systems and Digital Equipment Corporation not be used in
+  advertising or publicity pertaining to distribution of the software
+  without specific, written prior permission.  Adobe Systems and
+  Digital Equipment Corporation make no representations about the
+  suitability of this software for any purpose.  It is provided "as
+  is" without express or implied warranty.
+
+font-bh-75dpi:
+  This is the LEGAL NOTICE pertaining to the Lucida fonts from Bigelow & Holmes:
+
+  	NOTICE TO USER: The source code, including the glyphs or icons 
+  	forming a par of the OPEN LOOK TM Graphic User Interface, on this 
+  	tape and in these files is copyrighted under U.S. and international
+  	laws. Sun Microsystems, Inc. of Mountain View, California owns
+  	the copyright and has design patents pending on many of the icons. 
+  	AT&T is the owner of the OPEN LOOK trademark associated with the
+  	materials on this tape. Users and possessors of this source code 
+  	are hereby granted a nonexclusive, royalty-free copyright and 
+  	design patent license to use this code in individual and 
+  	commercial software. A royalty-free, nonexclusive trademark
+  	license to refer to the code and output as "OPEN LOOK" compatible 
+  	is available from AT&T if, and only if, the appearance of the 
+  	icons or glyphs is not changed in any manner except as absolutely
+  	necessary to accommodate the standard resolution of the screen or
+  	other output device, the code and output is not changed except as 
+  	authorized herein, and the code and output is validated by AT&T. 
+  	Bigelow & Holmes is the owner of the Lucida (R) trademark for the
+  	fonts and bit-mapped images associated with the materials on this 
+  	tape. Users are granted a royalty-free, nonexclusive license to use
+  	the trademark only to identify the fonts and bit-mapped images if, 
+  	and only if, the fonts and bit-mapped images are not modified in any
+  	way by the user. 
+
+
+  	Any use of this source code must include, in the user documentation 
+  	and internal comments to the code, notices to the end user as  
+  	follows:
+
+
+  	(c) Copyright 1989 Sun Microsystems, Inc. Sun design patents
+  	pending in the U.S. and foreign countries. OPEN LOOK is a 
+  	trademark of AT&T. Used by written permission of the owners.
