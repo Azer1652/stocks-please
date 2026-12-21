@@ -6,8 +6,13 @@ extends Node2D
 var zones: Array = []         # [{id, rect, on}] in draw order; the last one drawn is on top
 var hover := ""
 var down := ""
-var mouse := Vector2(320, 180)
+var mouse := AWAY if Opts.touch else Vector2(320, 180)
+var press_at := Vector2.ZERO
+var pressing := false
 var active := true
+
+const AWAY := Vector2(-99, -99)
+const SLOP := 9.0             # how far outside a button a finger may land
 
 
 func _process(dt: float) -> void:
@@ -24,16 +29,27 @@ func _draw() -> void:
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree(): return
-	if ev is InputEventMouse: mouse = ev.position
-	if not active: return
-	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+	if ev is InputEventMouse:
+		Opts.feel(ev)
+		mouse = ev.position
+	if not active:
+		pressing = false
+		down = ""
+		return
+	if ev is InputEventMouseMotion:
+		if pressing: dragged(mouse - press_at)
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		if ev.pressed:
+			press_at = mouse
+			pressing = true
 			down = _hit(mouse)
-			if down != "": pressed(down)
-		else:
+			pressed(down)
+		elif pressing:
 			var up := _hit(mouse)
 			var was := down
 			down = ""
+			pressing = false
+			if Opts.touch: mouse = AWAY      # a lifted finger points at nothing
 			released(was)
 			if was != "" and was == up: clicked(was)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -45,7 +61,15 @@ func _input(ev: InputEvent) -> void:
 func _hit(p: Vector2) -> String:
 	for i in range(zones.size() - 1, -1, -1):
 		if zones[i].rect.has_point(p): return zones[i].id if zones[i].on else ""
-	return ""
+	if not Opts.touch: return ""
+	var best := ""
+	var near := SLOP
+	for z: Dictionary in zones:
+		var d := p.distance_to(p.clamp(z.rect.position, z.rect.end))
+		if z.on and d < near:
+			near = d
+			best = z.id
+	return best
 
 
 func zone(id: String, r: Rect2, on := true) -> bool:
@@ -73,7 +97,8 @@ func button(id: String, r: Rect2, label: String, fg: Color, bg: Color, on := tru
 # -- override these --
 func tick(_dt: float) -> void: pass
 func paint() -> void: pass
-func pressed(_id: String) -> void: pass
+func pressed(_id: String) -> void: pass       # "" when it was nothing in particular
+func dragged(_from_press: Vector2) -> void: pass
 func released(_id: String) -> void: pass
 func clicked(_id: String) -> void: pass
 func wheel(_dir: int) -> void: pass

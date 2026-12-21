@@ -27,6 +27,10 @@ file, `build/stocks-please.html`, which opens with a double click, and the same 
 | Space, 1 2 3, arrows | in the market: the big key, speed, next company |
 | Esc | pause and options (morning clock, calm mode, volume) |
 
+On a phone or tablet the same game switches to touch at the first tap: tap a paper to hold it up at double size (and, pen in
+hand, tap the lie), tap the Registry for the whole list or swipe it, drag to move the lamp and the loupe, which float above the
+finger, and tap their place on the left to put them back. Hold the phone sideways.
+
 ## A day
 
 1. **Morning.** Compare fax, memo, registry, rule book, watermark, microprint, sums. A new rule arrives most
@@ -63,7 +67,7 @@ tests/balance.sh 20   simulated players with different habits, and how their run
 tests/play.sh days=3  plays the real game with real mouse events and checks each step
 ```
 
-`play.sh` takes `seed=`, `path=straight`, `from=15` (start on a later day), `tour=1 resume=1` (rule book, pause, leave and
+`play.sh` takes `seed=`, `path=straight`, `from=15` (start on a later day), `touch=1` (fingers only), `tour=1 resume=1` (rule book, pause, leave and
 continue) and `shots=<folder>` (screenshots, needs a display). To see it try to win:
 `tests/play.sh days=45 lev=5 stake=50 late=1 rest=58 speed=20`, a few minutes.
 

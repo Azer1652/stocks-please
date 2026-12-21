@@ -5,6 +5,7 @@ extends View
 signal looked_up(cid: String)
 signal officers_seen(cid: String)
 signal go_trade
+signal lean_in                 # touch: show me the list properly
 
 var r := Db.rect("screen")
 var query := ""
@@ -14,6 +15,11 @@ var page := "PROFILE"
 var visited := {}
 var status := ""
 var trade_ready := false
+var scrolling := false
+var _top0 := 0                 # where the list stood when the drag began
+var _roll := 0.0               # rows a second, after a flick
+var _row := 0.0
+var _y := 0.0
 var morning: Node = null       # asks the desk whether a paper is lying over the glass
 
 
@@ -46,8 +52,9 @@ func paint() -> void:
 func _list(x: float, y: float) -> void:
 	Px.text(self, "fix5x8", Vector2(x, y), "EXCHANGE REGISTRY", Px.CRT)
 	draw_rect(Rect2(x, y + 10, r.size.x - 12, 11), Px.CRT_DARK)
+	zone("find", Rect2(x, y + 10, r.size.x - 12, 11), Opts.touch)
 	var blink := "_" if fmod(Time.get_ticks_msec() / 450.0, 2.0) < 1.0 else " "
-	Px.text(self, "fix5x8", Vector2(x + 2, y + 12), ("FIND: " + query + blink) if query != "" else "FIND: " + blink + "  TYPE, OR CLICK BELOW", Px.CRT if query != "" else Px.CRT_DIM)
+	Px.text(self, "fix5x8", Vector2(x + 2, y + 12), ("FIND: " + query + blink) if query != "" else "FIND: " + blink + ("  TAP FOR THE LIST" if Opts.touch else "  TYPE, OR CLICK BELOW"), Px.CRT if query != "" else Px.CRT_DIM)
 	var list := matches()
 	top = clampi(top, 0, maxi(0, list.size() - 8))
 	for i in range(top, mini(list.size(), top + 8)):
@@ -61,11 +68,53 @@ func _list(x: float, y: float) -> void:
 	if list.is_empty():
 		Px.text(self, "fix5x8", Vector2(r.get_center().x, y + 52), "NO SUCH LISTING", Px.HOT, 1)
 	if list.size() > 8:
-		var track := Rect2(r.end.x - 11, y + 23, 5, 80)
-		zone("up", Rect2(track.position, Vector2(6, 40)))
-		zone("dn", Rect2(track.position + Vector2(0, 40), Vector2(6, 40)))
+		var track := _track()
+		zone("bar", track.grow_individual(3, 0, 5, 0))
 		draw_rect(track, Px.CRT_DARK)
 		draw_rect(Rect2(track.position.x, track.position.y + 80.0 * top / list.size(), 5, 80.0 * 8 / list.size()), Px.CRT_DIM)
+
+
+func _track() -> Rect2:
+	return Rect2(r.end.x - 11, r.position.y + 28, 5, 80)
+
+
+## The list moves with the hand, a row at a time, and coasts after a flick.
+func tick(dt: float) -> void:
+	if scrolling and pressing:
+		_roll = lerpf(_roll, (_y - mouse.y) / 10.0 / maxf(dt, 0.001), 0.35)
+		_y = mouse.y
+	elif absf(_roll) > 2.0:
+		_row += _roll * dt
+		top += int(_row)
+		_row -= int(_row)
+		_roll *= exp(-3.5 * dt)
+	else: _roll = 0.0
+
+
+func pressed(id: String) -> void:
+	_top0 = top
+	_roll = 0.0
+	_y = mouse.y
+	scrolling = false
+	if id == "bar": dragged(Vector2.ZERO)
+
+
+func dragged(d: Vector2) -> void:
+	if open_id != "": return
+	var n := matches().size()
+	if n <= 8: return
+	if down == "bar": top = clampi(roundi((mouse.y - _track().position.y) / 80.0 * n - 4.0), 0, n - 8)
+	elif scrolling or (absf(d.y) > 5.0 and Rect2(r.position + Vector2(0, 15), r.size - Vector2(0, 30)).has_point(press_at) and _hit(press_at) != ""):
+		if not scrolling: _y = mouse.y
+		scrolling = true
+		down = ""                # this is a scroll, not a choice
+		var to := clampi(_top0 - roundi(d.y / 10.0), 0, n - 8)
+		if to != top: Sfx.play("notch", 0.25, 1.3)
+		top = to
+
+
+func released(_id: String) -> void:
+	if not scrolling: _roll = 0.0
 
 
 func _record(x: float, y: float) -> void:
@@ -106,9 +155,8 @@ func show_company(id: String) -> void:
 func clicked(id: String) -> void:
 	Sfx.play("key%d" % (randi() % 3 + 1), 0.7)
 	if id == "trade": go_trade.emit()
+	elif Opts.touch and (id == "back" or id == "find" or id.begins_with("co:")): lean_in.emit()
 	elif id == "back": open_id = ""
-	elif id == "up": top -= 4
-	elif id == "dn": top += 4
 	elif id.begins_with("tab:"):
 		page = id.substr(4)
 		if page == "OFFICERS": officers_seen.emit(open_id)

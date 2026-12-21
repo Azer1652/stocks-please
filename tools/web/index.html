@@ -10,7 +10,10 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#04060c;color:#d8d2c2;font:16px/1.5 "Courier New",Courier,monospace;overflow:hidden}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
-#canvas{display:block;outline:none;width:100%;height:100%;cursor:none}
+#canvas{display:block;outline:none;width:100%;height:100%;cursor:none;touch-action:none}
+html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#turn{display:none;position:fixed;z-index:5;margin:0;inset:auto 0 9vh;text-align:center;color:#ffc14a;pointer-events:none}
+@media (orientation:portrait) and (pointer:coarse){#turn{display:block}}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#04140d;color:#6dffa6;text-align:center;padding:24px}
 #load h1{font:700 clamp(32px,7vw,64px)/1.02 Helvetica,Arial,sans-serif;margin:0}
 #bar{width:min(320px,70vw);height:10px;border:1px solid #2f9a62}
@@ -23,12 +26,13 @@ button:focus-visible{outline:3px solid #fff}
 </head>
 <body>
 <div id="stage"><canvas id="canvas" tabindex="0">This game needs a browser with canvas support.</canvas></div>
+<p id="turn">Turn your phone sideways: the desk needs the width.</p>
 <div id="load">
 <h1>Stocks,<br>Please</h1>
 <div id="bar" role="progressbar" aria-label="Loading"><i></i></div>
 <p id="say">Dialling the exchange…</p>
 <button id="go" hidden>Sit down</button>
-<p>Mouse and keyboard, with sound. Best in a large window.</p>
+<p id="how">Mouse and keyboard, with sound. Best in a large window.</p>
 </div>
 <script src="index.js"></script>
 <script>
@@ -72,6 +76,23 @@ window.fetch = async (u, o) => {
   if (n === "index.pck") return new Response(await pull("index.pck"));
   return real(u, o);
 };
+// Phones: fill the screen, sideways, and let the back gesture pause instead of leaving the desk.
+const finger = matchMedia("(pointer: coarse)").matches;
+if (finger) $("how").textContent = "Made for a phone held sideways, with sound.";
+let filled = false;      // got there once; leaving again is the player's business
+const fill = async () => {
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    filled = true;
+    await screen.orientation.lock("landscape");
+  } catch (e) { /* not allowed here: play in the window */ }
+};
+window.fullSwitch = () => document.fullscreenElement ? document.exitFullscreen() : fill();
+const guard = () => { try { if (!(history.state && history.state.desk)) history.pushState({ desk: 1 }, ""); } catch (e) { /* no history here */ } };
+if (finger) {
+  addEventListener("popstate", () => { for (const t of ["keydown", "keyup"]) $("canvas").dispatchEvent(new KeyboardEvent(t, { key: "Escape", code: "Escape", bubbles: true })); });
+  addEventListener("pointerup", () => { if (!$("load").hidden) return; guard(); if (!filled) fill(); });
+}
 const fail = e => { say.textContent = "The line is dead: " + (e && e.message || e); };
 const missing = Engine.getMissingFeatures({ threads: false });
 if (missing.length) fail("this browser is missing " + missing.join(", "));
@@ -82,7 +103,8 @@ else {
     $("go").hidden = false; $("go").focus();
     $("go").onclick = () => {
       $("go").hidden = true; say.textContent = "One moment…";
-      engine.start({ args: ["--main-pack", "index.pck"] }).then(() => { $("load").hidden = true; $("canvas").focus(); }, fail);
+      if (finger) guard();
+      engine.start({ args: ["--main-pack", "index.pck"] }).then(() => { $("load").hidden = true; $("canvas").focus(); if (finger) fill(); }, fail);
     };
   }, fail);
 }

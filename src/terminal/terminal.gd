@@ -226,7 +226,18 @@ func _log(s: String, c: Color) -> void:
 
 
 # ================================================================ input
+## A finger can run down the listings: the chart follows it.
+func dragged(_d: Vector2) -> void:
+	if not down.begins_with("co:") or not Opts.touch: return
+	var id := _hit(mouse)
+	if id.begins_with("co:") and id != down:
+		down = id
+		_select(id.substr(3))
+		Sfx.play("notch", 0.4)
+
+
 func pressed(id: String) -> void:
+	if Opts.touch and id.begins_with("co:"): _select(id.substr(3))
 	if id == "slider": Sfx.play("notch", 0.4)
 	if id == "exec":
 		if blocked() == "": Sfx.play("bigkey")
@@ -335,9 +346,9 @@ func _top() -> void:
 	var d := eq_shown - Game.day_start_cash
 	Px.text(self, "fix5x8", Vector2(384, 7), "TODAY", Px.CRT_DIM)
 	Px.text(self, "fix6x10", Vector2(413, 6), ("+" if d >= 0.5 else "") + Cal.money(d), Px.CRT if d >= -0.5 else Px.HOT)
-	Px.text(self, "fix5x8", Vector2(546, 7), "SPEED", Px.CRT_DIM, 2)
+	if not Opts.touch: Px.text(self, "fix5x8", Vector2(520, 7), "SPEED", Px.CRT_DIM, 2)
 	for i in 3:
-		button("sp:%d" % i, Rect2(551 + i * 28, 5, 26, 12), [">", ">>", "END"][i], Px.AMBER if speed == i else Px.CRT_DIM, Px.CRT_BG, not m.over(), "fix5x8")
+		button("sp:%d" % i, Rect2(526 + i * 37, 4, 34, 14), [">", ">>", "END"][i], Px.AMBER if speed == i else Px.CRT_DIM, Px.CRT_BG, not m.over(), "fix5x8")
 
 
 func _list() -> void:
@@ -515,26 +526,26 @@ func _ticket() -> void:
 		Px.text(self, "fix5x8", Vector2(x + 6, y + 45), "ROOM FOR %s" % Cal.cash(m.cap_for(t)), Px.dim(Px.AMBER, 0.75))
 	y += 66
 	var live := p.is_empty() and not m.over()
-	button("long", Rect2(x, y, 72, 16), "BUY", Px.CRT if side > 0 else Px.CRT_DIM, Px.CRT_DARK if side > 0 else Px.CRT_BG, live, "fix6x13")
-	button("short", Rect2(x + 76, y, 72, 16), "SHORT", Px.HOT if side < 0 else Px.CRT_DIM, Color("3a0f0b") if side < 0 else Px.CRT_BG, live and Game.can_short(), "fix6x13")
-	y += 22
+	button("long", Rect2(x, y, 72, 22), "BUY", Px.CRT if side > 0 else Px.CRT_DIM, Px.CRT_DARK if side > 0 else Px.CRT_BG, live, "fix6x13")
+	button("short", Rect2(x + 76, y, 72, 22), "SHORT", Px.HOT if side < 0 else Px.CRT_DIM, Color("3a0f0b") if side < 0 else Px.CRT_BG, live and Game.can_short(), "fix6x13")
+	y += 28
 	Px.text(self, "fix5x8", Vector2(x, y), "STAKE", Px.CRT_DIM)
 	Px.text(self, "fix6x10", Vector2(x + w, y - 1), Cal.money(p.stake if not p.is_empty() else stake()), Px.CRT, 2)
 	y += 11
-	var sl := Rect2(x, y, w, 8)
+	var sl := Rect2(x, y, w, 12)
 	zone("slider", sl.grow(2), live)
 	Px.frame(self, sl, Px.CRT_DIM)
-	draw_rect(Rect2(x + 1, y + 1, (w - 2) * frac, 6), Px.CRT if live else Px.CRT_DARK)
-	y += 12
+	draw_rect(Rect2(x + 1, y + 1, (w - 2) * frac, 10), Px.CRT if live else Px.CRT_DARK)
+	y += 16
 	for i in 4:
 		var f: float = [0.1, 0.25, 0.5, 1.0][i]
-		button("fr:%.2f" % f, Rect2(x + i * 37.5, y, 35, 11), ["10%", "25%", "50%", "ALL"][i], Px.CRT if is_equal_approx(frac, f) else Px.CRT_DIM, Px.CRT_BG, live, "fix5x8")
-	y += 16
-	Px.text(self, "fix5x8", Vector2(x, y + 2), "BORROW", Px.CRT_DIM)
+		button("fr:%.2f" % f, Rect2(x + i * 37.5, y, 35, 17), ["10%", "25%", "50%", "ALL"][i], Px.CRT if is_equal_approx(frac, f) else Px.CRT_DIM, Px.CRT_BG, live, "fix5x8")
+	y += 21
+	Px.text(self, "fix5x8", Vector2(x, y + 5), "BORROW", Px.CRT_DIM)
 	for i in 4:
 		var ok: bool = LEVS[i] <= Game.max_leverage()
-		button("lv:%.0f" % LEVS[i], Rect2(x + 38 + i * 28, y, 26, 12), "%dx" % int(LEVS[i]), Px.AMBER if is_equal_approx(lev, LEVS[i]) else Px.CRT_DIM, Px.CRT_BG, live and ok, "fix5x8")
-	y += 18
+		button("lv:%.0f" % LEVS[i], Rect2(x + 38 + i * 28, y, 26, 17), "%dx" % int(LEVS[i]), Px.AMBER if is_equal_approx(lev, LEVS[i]) else Px.CRT_DIM, Px.CRT_BG, live and ok, "fix5x8")
+	y += 22
 	var cap := m.cap_for(t)
 	var size: float = p.notional if not p.is_empty() else minf(stake() * lev, cap)
 	Px.text(self, "fix5x8", Vector2(x, y), "ORDER", Px.CRT_DIM)
@@ -580,7 +591,7 @@ func _hint() -> String:
 		if m.positions.has(id):
 			if not m.stocks[id].event.fired: return "You are in. Now sit on your hands. The news lands somewhere between the dashed lines."
 			return "There it is. Let it run, but not forever. Press the key again to CLOSE IT."
-		if sel != id: return "%s is the one with the star. Click it." % id
+		if sel != id: return "%s is the one with the star. %s it." % [id, Opts.tap(true)]
 		if m.stocks[id].event.fired: return "You missed it. It happens once."
 		return "Your tip is loaded. News lands between the dashed lines. Pick a stake and press EXECUTE before it does."
 	if Game.day == 1 and Game.path == "straight" and m.done.is_empty() and m.positions.is_empty(): return "Three stories in the Courier, three companies that will drift all day. Buy the good news. Short the bad."

@@ -66,6 +66,20 @@ func field_at(local: Vector2) -> String:
 	return best
 
 
+## For a finger: the field under it, or else the closest one within reach.
+func field_near(local: Vector2, reach: float, prefix := "") -> String:
+	var best := field_at(local)
+	if best != "" and best.begins_with(prefix): return best
+	best = ""
+	for k: String in fields:
+		var r: Rect2 = fields[k]
+		var d := local.distance_to(local.clamp(r.position, r.end))
+		if k.begins_with(prefix) and d < reach:
+			reach = d
+			best = k
+	return best
+
+
 func _draw() -> void:
 	fields.clear()
 	if mode == UV:
@@ -131,8 +145,9 @@ func _fax() -> void:
 	Px.text(self, "fix4x6", Vector2(x, 86), "NEWS", Px.FAINT)
 	var y := 93
 	var top := y
-	for l in Px.lines("fix6x10", f.event, size.x - 18):
-		Px.text(self, "fix6x10", Vector2(x, y), l, Px.INK)
+	var ef := "fix6x10" if Px.lines("fix6x10", f.event, size.x - 18).size() <= 2 else "fix5x8"      # room for two lines
+	for l in Px.lines(ef, f.event, size.x - 18):
+		Px.text(self, ef, Vector2(x, y), l, Px.INK)
 		y += 10
 	fields["fax.event"] = Rect2(x, top, size.x - 18, y - top)
 	Px.text(self, "fix4x6", Vector2(x, 121), "OUT ON", Px.FAINT)

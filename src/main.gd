@@ -8,6 +8,7 @@ var stage: Node2D               # the view currently running
 var layer: Node2D
 var card: Node2D
 var menu: Options
+var pause_key: PauseKey
 var phase := ""
 var _fade := 1.0
 var _fade_to := 0.0
@@ -44,6 +45,9 @@ func _ready() -> void:
 	layer = Node2D.new()
 	layer.process_mode = PROCESS_MODE_PAUSABLE
 	port.add_child(layer)
+	pause_key = PauseKey.new()
+	pause_key.wanted.connect(_pause)
+	port.add_child(pause_key)
 	card = Node2D.new()
 	card.draw.connect(_paint_card)
 	port.add_child(card)
@@ -218,6 +222,10 @@ func _beds(track: String, level: float, rain: float) -> void:
 
 
 # ================================================================ pause
+func _pause() -> void:
+	if menu == null and phase in PauseKey.AT and not _busy: open_menu(true)
+
+
 func open_menu(in_game: bool) -> void:
 	if menu != null: return
 	menu = Options.new()
@@ -245,7 +253,7 @@ func _input(ev: InputEvent) -> void:
 		if ev.keycode == KEY_ESCAPE:
 			if menu != null: close_menu()
 			elif stage is Morning and stage.tool != "": return
-			elif phase in ["morning", "terminal", "ledger", "night"] and not _busy: open_menu(true)
+			else: _pause()
 		elif ev.keycode == KEY_F11:
 			Opts.fullscreen = not Opts.fullscreen
 			Opts.store()
@@ -266,6 +274,7 @@ func _process(dt: float) -> void:
 	post.set_shader_parameter("hit", Fx.hit)
 	post.set_shader_parameter("shake", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * Fx.hit * 5.0 if Fx.hit > 0.02 else Vector2.ZERO)
 	card.queue_redraw()
+	pause_key.phase = "" if menu != null or _busy or (stage is Morning and (stage.raised != null or stage.directory.visible)) else phase
 	_point()
 
 

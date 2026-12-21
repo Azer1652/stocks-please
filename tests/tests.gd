@@ -80,6 +80,7 @@ func _packets() -> void:
 					for r: Dictionary in Db.rules_on(Game.day): known = known or t.flaw in r.flaws
 					ok(known, "day %d uses %s before it is taught" % [Game.day, t.flaw])
 				ok(t.news >= 60 and t.news <= 345, "news lands in the session")
+				ok(mini(Px.lines("fix6x10", t.fax.event, 116).size(), Px.lines("fix5x8", t.fax.event, 116).size()) <= 2, "'%s' fits on a fax" % t.fax.event)
 			ok(n_legit >= 1, "day %d has something real" % Game.day)
 			ok(n_legit < Game.tips.size(), "day %d has something fake" % Game.day)
 			Game.ending = ""

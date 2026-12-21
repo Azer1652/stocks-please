@@ -12,13 +12,27 @@ var calm := false            # no flashes, no shake
 var hints := true
 var fullscreen := true
 var seen: Array = []         # endings reached, ever
+var touch := false           # a finger was the last thing to point at the game; not saved
 
 
 func _ready() -> void:
+	touch = DisplayServer.is_touchscreen_available()
 	var c := ConfigFile.new()
 	if c.load(PATH) == OK:
 		for k: String in ["sound", "music", "clock", "calm", "hints", "fullscreen", "seen"]: set(k, c.get_value("o", k, get(k)))
 	apply()
+
+
+## Godot turns the first finger into a mouse and marks those events.
+func feel(ev: InputEventMouse) -> void:
+	if ev.device == InputEvent.DEVICE_ID_EMULATION: touch = true
+	elif ev is InputEventMouseButton or ev.relative != Vector2.ZERO: touch = false
+
+
+## "Click" on a desk, "tap" on a phone.
+func tap(cap := false) -> String:
+	var w := "tap" if touch else "click"
+	return w.capitalize() if cap else w
 
 
 func store() -> void:

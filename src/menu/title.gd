@@ -49,10 +49,11 @@ func paint() -> void:
 		button("no", Rect2(cx + 4, y + 30, 58, 15), "NO", Px.CRT, Px.CRT_BG, true, "fix6x10")
 		return
 	for i in items.size():
-		var q := Rect2(cx - 62, y + i * 15, 124, 13)
+		var step := 15 if items.size() > 3 else 20
+		var q := Rect2(cx - 62, y + i * step, 124, step - 2)
 		var hot := zone(items[i][0], q)
 		if hot: draw_rect(q, Px.CRT)
-		Px.text(self, "fix6x10", Vector2(cx, q.position.y + 2), items[i][1], Px.CRT_BG if hot else Px.CRT, 1)
+		Px.text(self, "fix6x10", Vector2(cx, q.position.y + floorf((q.size.y - 9) / 2.0)), items[i][1], Px.CRT_BG if hot else Px.CRT, 1)
 	Px.text(self, "fix5x8", Vector2(cx, r.end.y - 14), "ENDINGS %d/7" % Opts.seen.size(), Px.CRT_DIM, 1)
 
 

@@ -36,6 +36,15 @@ var _seen := 0.0
 var _warned := false
 var _clock_pop := 0.0
 var _clock_pop_text := ""
+# touch only
+const TOOL_BAY := Rect2(0, 204, 72, 156)
+var directory: Directory
+var raised: Paper = null       # the sheet being held up to the eye
+var aim := Vector2(120, 226)   # where the tool in hand points; under a mouse, the mouse
+var _big: Paper                # its enlarged picture
+var _lens_drag := false
+var _on_big := false
+var _since_touch := 9.0
 
 
 func setup(rm: Room) -> void:
@@ -65,8 +74,21 @@ func _ready() -> void:
 	_over = Node2D.new()
 	_over.draw.connect(_paint_over)
 	add_child(_over)
+	_big = Paper.new()
+	_big.scale = Vector2(2, 2)
+	_big.visible = false
+	add_child(_big)
 	bubble = Bubble.new()
 	add_child(bubble)
+	directory = Directory.new()
+	directory.visible = false
+	add_child(directory)
+	registry.lean_in.connect(_lean_in)
+	directory.closed.connect(func() -> void: directory.visible = false)
+	directory.picked.connect(func(cid: String) -> void:
+		directory.visible = false
+		Sfx.play("key3", 0.8)
+		registry.show_company(cid))
 	Game.clock_moved.connect(_on_clock)
 	_lay_out()
 
@@ -90,7 +112,36 @@ func _add(p: Node2D, pos: Vector2) -> void:
 
 # ================================================================ input
 func covers(p: Vector2) -> bool:
-	return item_at(p) != null
+	return directory.visible or item_at(p) != null or _big_has(p)
+
+
+func _big_has(p: Vector2) -> bool:
+	return raised != null and Rect2(_big.position, _big.size * 2.0).has_point(p)
+
+
+func _lean_in() -> void:
+	directory.visited = registry.visited
+	directory.on_fax = open_tips().map(func(t: Dictionary) -> String: return t.fax.company)
+	directory.mouse = View.AWAY
+	directory.visible = true
+
+
+func raise(p: Paper) -> void:
+	raised = p
+	_big.ghost_of(p)
+	_big.refresh()
+	_big.position = Vector2(634 - p.size.x * 2.0, maxf(4.0, 180.0 - p.size.y)).round()
+	bubble.anchor = Vector2(113, 206)      # clear of the page
+	items.move_child(p, -1)
+	Sfx.play("paper_pick", 0.6, 0.9)
+
+
+func put_down() -> void:
+	if raised == null: return
+	raised = null
+	_big.visible = false
+	bubble.anchor = Vector2(331, 120 if Game.path == "straight" else 176)
+	Sfx.play("paper_drop", 0.5, 1.1)
 
 
 func item_at(p: Vector2) -> Node2D:
@@ -104,10 +155,19 @@ func item_at(p: Vector2) -> Node2D:
 
 
 func _input(ev: InputEvent) -> void:
-	if not is_visible_in_tree() or leaving: return
-	if ev is InputEventMouse: mouse = ev.position
-	if ev is InputEventMouseMotion and held != null:
-		if mouse.distance_to(press_at) > 3.0 and not moved:
+	if not is_visible_in_tree() or leaving or directory.visible: return
+	if ev is InputEventMouse:
+		Opts.feel(ev)
+		mouse = ev.position
+		_since_touch = 0.0
+		if not Opts.touch:
+			aim = mouse
+			put_down()
+		elif _lens_drag: _aim_lens()
+	if ev is InputEventMouseMotion and _on_big: moved = moved or mouse.distance_to(press_at) > 8.0
+	elif ev is InputEventMouseMotion and held != null:
+		if mouse.distance_to(press_at) > (7.0 if Opts.touch else 3.0) and not moved:
+			put_down()
 			moved = true
 			Sfx.play("paper_pick", 0.6, randf_range(0.9, 1.1))
 		if moved: _move_held()
@@ -120,11 +180,32 @@ func _input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The lens floats above the finger, so the finger does not hide what it shows. Near the bottom of the
+## screen there is no room below, so it swings round to the finger's left.
+static func lens_offset(finger: Vector2) -> Vector2:
+	return Vector2(0, -44).lerp(Vector2(-50, -4), smoothstep(230.0, 330.0, finger.y))
+
+
+func _aim_lens() -> void:
+	aim = (mouse + lens_offset(mouse)).clamp(Vector2(8, 8), Vector2(632, 352))
+
+
 func _press() -> void:
-	var it := item_at(mouse)
 	press_at = mouse
 	moved = false
+	if _big_has(mouse):
+		_on_big = true
+		return
+	if Opts.touch and raised != null and Rect2(_big.position.x - 66, 332, 60, 24).has_point(mouse):
+		put_down()
+		return
+	if Opts.touch and tool in REACH and not Db.rect("screen").has_point(mouse) and not TOOL_BAY.has_point(mouse) and not (FAX.has_point(mouse) and item_at(mouse) == null):
+		_lens_drag = true
+		_aim_lens()
+		return
+	var it := item_at(mouse) if not (Opts.touch and tool in REACH) else null
 	if it == null:
+		if raised != null and not Db.rect("screen").has_point(mouse) and not TOOL_BAY.has_point(mouse): put_down()
 		_press_fixed()
 		return
 	held = it
@@ -152,6 +233,11 @@ func _move_held() -> void:
 
 
 func _release() -> void:
+	_lens_drag = false
+	if _on_big:
+		_on_big = false
+		_tap_big()
+		return
 	if held == null: return
 	var it := held
 	held = null
@@ -177,10 +263,12 @@ func _press_fixed() -> void:
 			if tool == t: _put_tool_back()
 			else:
 				tool = t
+				if Opts.touch: aim = HOMES[t].get_center() + Vector2(70, -30)
+				if t in REACH: put_down()
 				Sfx.play("uv" if t == "torch" else "snap", 0.6)
 			return
 	if FAX.has_point(mouse): _pull()
-	elif tool != "" and Rect2(0, 204, 72, 156).has_point(mouse): _put_tool_back()
+	elif tool != "" and TOOL_BAY.has_point(mouse): _put_tool_back()
 
 
 func _put_tool_back() -> void:
@@ -193,10 +281,36 @@ func has_tool(t: String) -> bool:
 	return t == "pen" or (t == "torch" and Db.rule_active("UV", Game.day)) or (t == "loupe" and Db.rule_active("MICRO", Game.day))
 
 
+## A tap on the sheet held up: the pen marks it, an empty hand puts it down.
+func _tap_big() -> void:
+	if moved and tool != "pen":
+		put_down()
+		return
+	var local := (mouse - _big.position) / 2.0
+	if raised.kind == "open_book" and _big.field_near(local, 10.0, "tab.TURN") != "":
+		raised.spread = (raised.spread + 1) % raised.pages()
+		Sfx.play("page")
+	elif tool == "pen" and not raised.tip.is_empty(): _mark(raised, _big.field_near(local, 7.0))
+	else: put_down()
+
+
+func _mark(p: Paper, f: String) -> void:
+	if f == "": return
+	var was := p.circled
+	for q: Paper in _papers(p.tip): q.circled = ""
+	if was != f:
+		p.circled = f
+		Sfx.play("scribble")
+
+
 ## A click without a drag: open the book, turn a page, or use the pen.
 func _tap(it: Node2D) -> void:
 	if it is Piece: return
 	var p: Paper = it
+	if Opts.touch and p.kind != "book" and (p.kind != "open_book" or p.field_near(mouse - p.position, 9.0, "tab.") == ""):
+		raise(p)
+		return
+	put_down()
 	var local := mouse - p.position
 	if p.kind == "book":
 		p.kind = "open_book"
@@ -204,7 +318,7 @@ func _tap(it: Node2D) -> void:
 		p.position = Vector2(clampf(p.position.x, 76, 296), 180)
 		Sfx.play("page")
 	elif p.kind == "open_book":
-		var f := p.field_at(local)
+		var f := p.field_near(local, 9.0, "tab.") if Opts.touch else p.field_at(local)
 		if f == "tab.SHUT":
 			p.kind = "book"
 			p.size = Paper.SIZES.book
@@ -216,14 +330,7 @@ func _tap(it: Node2D) -> void:
 		elif f.begins_with("tab."):
 			p.tab = f.substr(4)
 			Sfx.play("page")
-	elif tool == "pen" and not p.tip.is_empty():
-		var f := p.field_at(local)
-		if f == "": return
-		var was := p.circled
-		for q: Paper in _papers(p.tip): q.circled = ""
-		if was != f:
-			p.circled = f
-			Sfx.play("scribble")
+	elif tool == "pen" and not p.tip.is_empty(): _mark(p, p.field_at(local))
 
 
 # ================================================================ packets
@@ -441,13 +548,13 @@ func _on_officers(cid: String) -> void:
 
 
 func _scan(dt: float) -> void:
-	var it := item_at(mouse)
+	var it := item_at(aim)
 	var on := false
 	if it is Paper and it.kind == "memo":
 		var f := "memo.mark" if tool == "torch" else "memo.micro"
 		var check := "uv" if tool == "torch" else "micro"
 		var r := Rect2(102, 128, 40, 40) if tool == "torch" else Rect2(8, 154, 90, 3)
-		if f != "" and r.grow(12).has_point(mouse - it.position):
+		if f != "" and r.grow(12).has_point(aim - it.position):
 			on = true
 			_seen += dt
 			if _seen > 0.12 and not it.tip.checks[check]:
@@ -482,6 +589,15 @@ func leave() -> void:
 # ================================================================ every frame
 func _process(dt: float) -> void:
 	if not visible: return
+	_since_touch += dt
+	if raised != null:
+		if not is_instance_valid(raised) or raised.has_meta("gone"): put_down()
+		else:
+			var at := _big.position
+			_big.ghost_of(raised)
+			_big.position = at
+			_big.visible = true
+			_big.refresh()
 	confirm = maxf(0.0, confirm - dt)
 	_clock_pop = maxf(0.0, _clock_pop - dt)
 	if ticking and not leaving:
@@ -503,7 +619,7 @@ func _process(dt: float) -> void:
 	for n: Node in items.get_children():
 		if n is Paper:
 			n.modulate = room.tint()
-			n.hot = n.field_at(mouse - n.position) if tool == "pen" and n == item_at(mouse) and not n.tip.is_empty() else ""
+			n.hot = n.field_at(mouse - n.position) if tool == "pen" and not Opts.touch and n == item_at(mouse) and not n.tip.is_empty() else ""
 			n.refresh()
 		elif n is Piece: n.modulate = room.tint()
 	for s: Dictionary in _strips:
@@ -522,7 +638,7 @@ func _sync_lens() -> void:
 		var pts := PackedVector2Array()
 		for i in 28: pts.append(Vector2(cos(i * TAU / 28), sin(i * TAU / 28)) * float(REACH[tool]))
 		_lens.polygon = pts
-	_lens.position = mouse.round()
+	_lens.position = aim.round()
 	var c := Color("150638") if tool == "torch" else Color("1b3a32")
 	if _lens.color != c: _lens.color = c
 	var src: Array = items.get_children().filter(func(n: Node) -> bool: return n is Paper and not n.has_meta("gone"))
@@ -570,21 +686,38 @@ func _paint_over() -> void:
 	if tool != "":
 		var at := {"pen": Vector2(-7, 0), "torch": Vector2(-12, 30), "loupe": Vector2(-28, -27)}[tool] as Vector2
 		if tool == "torch":
-			o.draw_arc(mouse.round(), 30, 0, TAU, 40, Color("a071ff"), 1.0)
-			o.draw_arc(mouse.round(), 32, 0, TAU, 40, Color(0.5, 0.3, 1, 0.35), 1.0)
-		if tool == "loupe": o.draw_line(mouse + Vector2(-14, -9), mouse + Vector2(-8, -15), Color(1, 1, 1, 0.35), 1.0)
-		o.draw_texture(Px.tex("prop_" + tool), (mouse + at).round(), room.tint())
+			o.draw_arc(aim.round(), 30, 0, TAU, 40, Color("a071ff"), 1.0)
+			o.draw_arc(aim.round(), 32, 0, TAU, 40, Color(0.5, 0.3, 1, 0.35), 1.0)
+		if tool == "loupe": o.draw_line(aim + Vector2(-14, -9), aim + Vector2(-8, -15), Color(1, 1, 1, 0.35), 1.0)
+		o.draw_texture(Px.tex("prop_" + tool), (aim + at).round(), room.tint())
 	# where can this go?
 	if held is Paper and moved:
 		var isn: bool = held.tip.is_empty()
 		if not isn: _target(SLOT, "TRADE ON IT  %d%%" % roundi(Game.conviction(held.tip) * 100), Px.CRT)
 		if not held.kind in ["book", "open_book"]: _target(SHRED, "SHRED", Px.HOT)
 		if isn and not held.kind in ["book", "open_book"]: _target(TRAY, "KEEP" if held.kind == "note" else "TIDY AWAY", Px.AMBER)
-	elif held == null and item_at(mouse) == null: _tooltip()
+	elif held == null and raised == null and item_at(mouse) == null and (not Opts.touch or _since_touch < 1.6): _tooltip()
+	_touch_labels(o)
 	if _clock_pop > 0.0:
 		var c := Db.rect("clockface").get_center()
 		o.draw_rect(Rect2(c + Vector2(-20, 23), Vector2(40, 11)), Color(0, 0, 0, 0.8 * minf(1.0, _clock_pop)))
 		Px.text(o, "fix5x8", c + Vector2(0, 24), _clock_pop_text, Color(Px.AMBER, minf(1.0, _clock_pop)), 1)
+
+
+## What a right click and a hovering mouse would otherwise tell you.
+func _touch_labels(o: Node2D) -> void:
+	if not Opts.touch: return
+	if tool != "":
+		var h: Rect2 = HOMES[tool].grow(2)
+		for i in 2: Px.dash(o, Vector2(h.position.x, h.position.y + i * (h.size.y - 1)), h.size.x, Px.AMBER)
+		var y := {"pen": h.end.y + 1, "torch": h.position.y - 12, "loupe": h.position.y - 4}[tool] as float
+		o.draw_rect(Rect2(2, y, 48, 11), Color(0, 0, 0, 0.8))
+		Px.text(o, "fix5x8", Vector2(6, y + 1), "PUT BACK", Px.AMBER)
+	if raised != null:
+		var b := Rect2(_big.position.x - 66, 332, 60, 24)
+		o.draw_rect(b, Color(0, 0, 0, 0.82))
+		Px.frame(o, b, Px.AMBER)
+		Px.text(o, "fix6x10", Vector2(b.get_center().x, b.position.y + 7), "PUT DOWN", Px.AMBER, 1)
 
 
 func _target(r: Rect2, label: String, c: Color) -> void:
@@ -648,10 +781,12 @@ func _lesson() -> void:
 	elif fake.status == "open":
 		var fx: Array = _papers(fake)
 		var mark: String = fx[0].circled if not fx.is_empty() else ""
-		if not fake.checks.registry: bubble.hint("Never trust paper. Find %s in the Registry on your screen." % co.name)
+		if not fake.checks.registry: bubble.hint(("Never trust paper. Tap the fax to hold it up, then find %s in the Registry on your screen." if Opts.touch else "Never trust paper. Find %s in the Registry on your screen.") % co.name)
 		elif mark != "fax.ticker":
 			if tool != "pen": bubble.hint("Compare the tickers. Something is wrong. Take the red pen from the roll on your left.")
-			else: bubble.hint("Circle what is wrong with the fax. Just click on it.")
+			elif not Opts.touch: bubble.hint("Circle what is wrong with the fax. Just click on it.")
+			elif raised == null: bubble.hint("Tap the fax to hold it up.")
+			else: bubble.hint("Now circle what is wrong with it. Tap the word.")
 		else: bubble.hint("There. A forgery. Now drag it to the shredder. I pay for proof.")
 	elif real.status == "queued": bubble.hint("That is the job. There is one more fax waiting.")
 	elif real.status == "open":

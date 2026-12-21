@@ -4,11 +4,12 @@ extends Node
 ## godot tests/play.tscn -- --windowed days=5 path=syndicate seed=7 shots=/tmp/x speed=4
 
 var main: Node
-var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "rest": "999", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
+var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "rest": "999", "touch": "", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
 var fails := 0
 var steps := 0
 var at := Vector2(320, 180)
 var _n := 0
+var _finger := false           # touch=1: is it on the glass?
 
 
 func _ready() -> void:
@@ -49,6 +50,15 @@ func wait(s: float) -> void:
 
 
 func _send(ev: InputEventMouse) -> void:
+	if opt.touch != "":
+		ev.device = InputEvent.DEVICE_ID_EMULATION
+		if DisplayServer.get_name() != "headless":      # a real finger on the window; Godot makes the mouse events itself
+			var z := Vector2(get_window().size) / Vector2(640, 360)
+			var f: InputEvent = InputEventScreenDrag.new() if ev is InputEventMouseMotion else InputEventScreenTouch.new()
+			f.position = at * z
+			if f is InputEventScreenTouch: f.pressed = ev.pressed
+			Input.parse_input_event(f)
+			return
 	if DisplayServer.get_name() == "headless":      # no window to click in: hand it to the game's own viewport
 		ev.position = at
 		ev.global_position = at
@@ -64,6 +74,7 @@ func move(p: Vector2) -> void:
 	var m := InputEventMouseMotion.new()
 	m.relative = p - at
 	at = p
+	if opt.touch != "" and not _finger: return      # fingers do not hover
 	_send(m)
 	await frames(2)
 
@@ -72,8 +83,32 @@ func button(down: bool, b := MOUSE_BUTTON_LEFT) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = b
 	e.pressed = down
+	_finger = down
+	assert(opt.touch == "" or b == MOUSE_BUTTON_LEFT)
 	_send(e)
 	await frames(2)
+
+
+## Put the tool in hand back: a right click, or a tap where it lives.
+func empty_hand(home: Vector2) -> void:
+	if opt.touch != "": await click(home)
+	else:
+		await button(true, MOUSE_BUTTON_RIGHT)
+		await button(false, MOUSE_BUTTON_RIGHT)
+
+
+## Bring a lens over a spot. With a finger that means finding where to put the finger.
+func look_at_spot(p: Vector2) -> void:
+	if opt.touch == "":
+		await move(p)
+		return
+	var best := p
+	for y in 360:
+		var f := Vector2(0, y)
+		f.x = p.x - Morning.lens_offset(f).x
+		if absf(y + Morning.lens_offset(f).y - p.y) < absf(best.y + Morning.lens_offset(best).y - p.y) or best == p: best = f
+	await check(Rect2(0, 0, 640, 360).has_point(best), "the finger that aims at %s is on the screen" % p)
+	await drag(best + Vector2(30, -30), best)
 
 
 func click(p: Vector2) -> void:
@@ -280,8 +315,27 @@ func tour(m: Morning) -> void:
 	if book.fields.has("tab.TURN"): await click(book.position + book.fields["tab.TURN"].get_center())
 	await click(book.position + book.fields["tab.SHUT"].get_center())
 	await check(book.kind == "book", "the rule book shuts")
-	await escape()
-	await check(main.menu != null and get_tree().paused, "Esc pauses")
+	if opt.touch != "":
+		var r := m.registry
+		await clear_screen(m)
+		await drag(Vector2(90, 120), Vector2(92, 66))
+		await wait(0.1)
+		await check(r.top >= 5 and r.open_id == "" and not m.directory.visible, "a swipe scrolls the Registry (row %d) and opens nothing" % r.top)
+		await drag(Vector2(90, 70), Vector2(90, 140))
+		await wait(1.5)
+		await check(r.top == 0, "and back up")
+		await drag(Vector2(196, 60), Vector2(196, 128))
+		await check(r.top > 10, "the scroll bar can be dragged")
+		var note: Paper = m.items.get_children().filter(func(n: Node) -> bool: return n is Paper and n.kind == "news")[0]
+		await click(note.position + Vector2(60, 70))
+		await wait(0.2)
+		await check(m.raised == note, "a tap holds the newspaper up")
+		await shot("newspaper")
+		await click(m._big.position + Vector2(100, 100))
+		await check(m.raised == null, "a second tap puts it down")
+		await click(PauseKey.AT.morning.get_center())
+	else: await escape()
+	await check(main.menu != null and get_tree().paused, "the game pauses")
 	var before := Opts.clock
 	await wait_real(0.1)
 	await shot("paused")
@@ -369,10 +423,18 @@ func packet(m: Morning) -> void:
 			await click(Vector2(55, 230))
 			await check(m.tool == "pen", "picked up the red pen")
 			await click(p.position + p.fields[field].get_center())
-			hit = p.circled != ""
-			await check(hit, "circled %s for %s" % [field, flaw])
-			await button(true, MOUSE_BUTTON_RIGHT)
-			await button(false, MOUSE_BUTTON_RIGHT)
+			if opt.touch != "":
+				await wait(0.2)
+				await check(m.raised == p, "a tap holds the %s up" % p.kind)
+				await click(m._big.position + p.fields[field].get_center() * 2.0 + Vector2(3, 3))
+				await wait(0.1)
+				await shot("held_up")
+			hit = p.circled == field
+			await check(hit, "circled %s for %s, not %s" % [field, flaw, p.circled])
+			await empty_hand(Vector2(55, 230))
+			if opt.touch != "":
+				await click(Vector2(m._big.position.x - 36, 344))
+				await check(m.raised == null, "and put it down again")
 			break
 		await shot("circled_" + flaw)
 		var cash := Game.cash
@@ -429,10 +491,17 @@ func mend(m: Morning, t: Dictionary) -> void:
 func study(m: Morning, t: Dictionary) -> void:
 	var r: Registry = m.registry
 	await clear_screen(m)
-	if r.open_id != "": await press("back")
+	if r.open_id != "" and opt.touch == "": await press("back")
 	if r.open_id != t.company:
-		await type(String(t.company).left(3))
-		await press("co:" + t.company)
+		if opt.touch != "":
+			await press("find" if r.open_id == "" else "back")
+			await check(m.directory.visible, "tapping the list brings it up close")
+			await wait(0.1)
+			await shot("directory")
+			await press_in(m.directory, "co:" + t.company)
+		else:
+			await type(String(t.company).left(3))
+			await press("co:" + t.company)
 	await check(t.checks.registry, "looked %s up" % t.company)
 	await shot("registry")
 	var memo := paper(m, t, "memo")
@@ -444,20 +513,20 @@ func study(m: Morning, t: Dictionary) -> void:
 	await front(m, memo)
 	if m.has_tool("torch"):
 		await click(Vector2(26, 240))
-		await move(memo.position + Vector2(122, 148))
+		await look_at_spot(memo.position + Vector2(122, 148))
 		await wait(0.4)
 		await shot("uv")
 		await check(t.checks.uv, "held the lamp over the memo")
-		await button(true, MOUSE_BUTTON_RIGHT)
-		await button(false, MOUSE_BUTTON_RIGHT)
+		await empty_hand(Vector2(26, 240))
+		await check(m.tool == "", "put the lamp back")
 	if m.has_tool("loupe"):
 		await click(Vector2(36, 306))
-		await move(memo.position + Vector2(50, 155))
+		await look_at_spot(memo.position + Vector2(50, 155))
 		await wait(0.4)
 		await shot("loupe")
 		await check(t.checks.micro, "read the microprint")
-		await button(true, MOUSE_BUTTON_RIGHT)
-		await button(false, MOUSE_BUTTON_RIGHT)
+		await empty_hand(Vector2(36, 306))
+		await check(m.tool == "", "put the loupe back")
 
 
 func market() -> void:
@@ -554,7 +623,8 @@ func night() -> void:
 		# walk out on day two and come back to it
 		await phase("morning")
 		var was := [Game.cash, Game.debt, Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company)]
-		await escape()
+		if opt.touch != "": await click(PauseKey.AT.morning.get_center())
+		else: await escape()
 		await press_in(main.menu, "quit")
 		await press_in(main.menu, "quit")
 		await phase("title")

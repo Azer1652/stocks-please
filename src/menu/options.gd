@@ -25,7 +25,7 @@ func paint() -> void:
 	_choice("clock", y + 44, "MORNING CLOCK", Opts.clock, {"OFF": "Look for as long as you like.", "RELAXED": "Time passes slowly.", "STANDARD": "A brisk morning.", "STRICT": "The bell does not wait."}[Opts.clock])
 	_choice("hints", y + 74, "BROKER'S ADVICE", "ON" if Opts.hints else "OFF", "")
 	_choice("calm", y + 94, "CALM MODE", "ON" if Opts.calm else "OFF", "No flashing, no shaking.")
-	if not OS.has_feature("web"): _choice("full", y + 124, "FULL SCREEN", "ON" if Opts.fullscreen else "OFF", "")
+	_choice("full", y + 124, "FULL SCREEN", "SWITCH" if OS.has_feature("web") else ("ON" if Opts.fullscreen else "OFF"), "")
 	var b := BOX.end.y - 28
 	if in_game:
 		button("back", Rect2(BOX.position.x + 14, b, 120, 17), "BACK TO WORK", Px.AMBER, Px.CRT_BG, true, "fix6x10")
@@ -62,7 +62,9 @@ func clicked(id: String) -> void:
 		"clock": Opts.clock = Opts.CLOCKS[(Opts.CLOCKS.find(Opts.clock) + 1) % 4]
 		"hints": Opts.hints = not Opts.hints
 		"calm": Opts.calm = not Opts.calm
-		"full": Opts.fullscreen = not Opts.fullscreen
+		"full":
+			if OS.has_feature("web"): JavaScriptBridge.eval("window.fullSwitch && window.fullSwitch()")
+			else: Opts.fullscreen = not Opts.fullscreen
 		"back": closed.emit()
 		"quit":
 			if sure: abandon.emit()

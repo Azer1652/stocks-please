@@ -187,7 +187,7 @@ func _invoice(o: Vector2) -> void:
 		y += 13
 	if not Game.bribes.is_empty():
 		y += 3
-		Px.text(self, "fix4x6", Vector2(x, y), "THEIR CUT. CLICK TO CROSS A NAME OUT.", Px.FAINT)
+		Px.text(self, "fix4x6", Vector2(x, y), "THEIR CUT. %s TO CROSS A NAME OUT." % Opts.tap().to_upper(), Px.FAINT)
 		y += 9
 		for i in Game.bribes.size():
 			var b: Dictionary = Game.bribes[i]
@@ -213,12 +213,12 @@ func _invoice(o: Vector2) -> void:
 		Px.text(self, "tim12b", Vector2(x, by + 4), "To Mr Brandt")
 		Px.text(self, "tim10", Vector2(x + w, by + 6), "due %s" % Cal.short(Game.deadline), Px.RED if Game.deadline - Game.day <= 5 else Px.FAINT, 2)
 		for i in SHARES.size():
-			var r := Rect2(x + i * 45, by + 22, 42, 14)
+			var r := Rect2(x + i * 45, by + 21, 42, 18)
 			var on := is_equal_approx(share, SHARES[i])
 			var hot := zone("sh:%.2f" % SHARES[i], r, signed == 0.0)
 			draw_rect(r, Px.INK if on else (Color(0, 0, 0, 0.12) if hot else Color(1, 1, 1, 0.35)))
 			Px.frame(self, r, Px.INK)
-			Px.text(self, "fix5x8", r.position + Vector2(21, 3), ["NONE", "10%", "25%", "50%", "ALL"][i], Px.PAPER if on else Px.INK, 1)
+			Px.text(self, "fix5x8", r.position + Vector2(21, 5), ["NONE", "10%", "25%", "50%", "ALL"][i], Px.PAPER if on else Px.INK, 1)
 		_line(x, by + 42, w, "Pay tonight", repay())
 		_line(x, by + 56, w, "Still owed", Game.debt - repay(), false, Px.RED)
 		y = by + 82
