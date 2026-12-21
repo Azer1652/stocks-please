@@ -511,6 +511,8 @@ func ledger() -> void:
 	if opt.late != "":       # keep the money working and settle at the end, as the simulated players do
 		if Game.debt > 0.0 and (v.after_bills() > Game.debt + 30000.0 or Game.day >= Game.deadline - 1): await press("sh:1.00")
 	elif Game.debt > 0.0 and v.after_bills() > 40000.0: await press("sh:%.2f" % float(opt.share))
+	await wait(0.3)
+	await shot("before_signing")
 	await press("sign")
 	await wait(1.0)
 	await shot("signed")

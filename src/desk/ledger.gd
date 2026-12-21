@@ -228,7 +228,9 @@ func _invoice(o: Vector2) -> void:
 	if shown >= _rows:
 		Px.text(self, "tim10b", Vector2(x, by2), "You keep")
 		Px.text(self, "tim18b", Vector2(x + w, by2 - 5), Cal.money(keep), Px.INK if keep >= 0.0 else Px.RED, 2)
-		if Game.path == "syndicate" and keep < Game.PDT_FLOOR and left >= Game.PDT_FLOOR: Px.text(self, "tim10i", Vector2(x, by2 + 12), "Under $25,000 you get three public trades a week.", Px.FAINT)
+		if keep >= 0.0 and keep < Game.RENT + Game.DATA_FEE and Game.debt > 0.0:
+			Px.text(self, "tim10i", Vector2(x, by2 + 12), "Rent and data are %s tomorrow, too." % Cal.money(Game.RENT + Game.DATA_FEE), Px.RED)
+		elif Game.path == "syndicate" and keep < Game.PDT_FLOOR and left >= Game.PDT_FLOOR: Px.text(self, "tim10i", Vector2(x, by2 + 12), "Under $25,000 you get three public trades a week.", Px.FAINT)
 		elif left < 0.0: Px.text(self, "tim10i", Vector2(x, by2 + 12), "This will not clear. There is no second chance.", Px.RED)
 		var sr := Rect2(x, by2 + 27, w, 34)
 		var hot := zone("sign", sr, signed == 0.0)
