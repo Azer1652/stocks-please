@@ -14,8 +14,9 @@ Open the folder in **Godot 4.7** and press F5, or:
 godot --path .
 ```
 
-For a browser build, install Godot's web export template and run `tools/build_web.sh`. It writes plain static
-files to `build/play`.
+For the browser, install Godot's web export template and run `tools/build_web.sh`. It writes the whole game as one
+file, `build/stocks-please.html`, which opens with a double click, and the same thing as static files for a web host in
+`build/play`.
 
 | | |
 |---|---|
@@ -62,7 +63,9 @@ tests/balance.sh 20   simulated players with different habits, and how their run
 tests/play.sh days=3  plays the real game with real mouse events and checks each step
 ```
 
-`play.sh` takes `seed=`, `path=straight`, `from=15` (start on a later day) and `shots=<folder>` (screenshots, needs a display).
+`play.sh` takes `seed=`, `path=straight`, `from=15` (start on a later day), `tour=1 resume=1` (rule book, pause, leave and
+continue) and `shots=<folder>` (screenshots, needs a display). To see it try to win:
+`tests/play.sh days=45 lev=5 stake=50 late=1 rest=58 speed=20`, a few minutes.
 
 The tests in `run.sh` hold one rule above the others: a genuine packet breaks no rule, and a forged one breaks exactly one
 that has already been taught.

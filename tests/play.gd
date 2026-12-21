@@ -4,7 +4,7 @@ extends Node
 ## godot tests/play.tscn -- --windowed days=5 path=syndicate seed=7 shots=/tmp/x speed=4
 
 var main: Node
-var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
+var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "rest": "999", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
 var fails := 0
 var steps := 0
 var at := Vector2(320, 180)
@@ -464,7 +464,7 @@ func market() -> void:
 	var v: Terminal = main.stage
 	await wait(2.0)
 	await shot("floor")
-	var plans: Array = v.tips.values()
+	var plans: Array = v.tips.values() if Game.heat <= float(opt.rest) else []      # too hot: sit this one out
 	plans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.window[0] < b.window[0])
 	if Game.path == "straight":
 		for h: Dictionary in Game.paper:

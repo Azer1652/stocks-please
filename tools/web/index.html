@@ -48,7 +48,25 @@ async function pull(url) {
   for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); track(value.length); }
   return new Blob(out);
 }
+// In the single-file build everything the game needs is in the page itself, gzipped, so it runs from a plain file.
+const inside = async n => {
+  const e = $("f:" + n), raw = atob(e.textContent.trim()), b = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+  e.remove();
+  const out = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  track(out.size);
+  return out;
+};
+if (self.AudioWorklet) {
+  const add = AudioWorklet.prototype.addModule;
+  AudioWorklet.prototype.addModule = function (u, o) {
+    const e = $("f:" + String(u).split("/").pop());
+    return add.call(this, e ? "data:text/javascript;charset=utf-8," + encodeURIComponent(e.textContent) : u, o);
+  };
+}
 window.fetch = async (u, o) => {
+  const m = String(u.url || u).split("/").pop().split("?")[0];
+  if ($("f:" + m)) return new Response(await inside(m), { headers: { "Content-Type": m.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } });
   const n = String(u.url || u).split("/").pop().split("?")[0];
   if (n === "index.wasm") return new Response(new Blob(await Promise.all(PARTS.map(pull))), { headers: { "Content-Type": "application/wasm" } });
   if (n === "index.pck") return new Response(await pull("index.pck"));
