@@ -1,16 +1,124 @@
 [
- {"id":"alarm","name":"Alarm clock, loud","text":"Start 30 minutes earlier.","cost":2500,"cat":"DESK"},
- {"id":"modem","name":"56K modem","text":"Registry look-ups cost 1 minute, not 4.","cost":4000,"cat":"DESK"},
- {"id":"coffee","name":"Pills from a man called Doc","text":"Start another 30 minutes earlier.","cost":30000,"cat":"DESK","needs":"alarm"},
- {"id":"cassandra","name":"CASSANDRA, clairvoyant","text":"New source. Cheap. Sees all. Sees some of it wrong.","cost":600,"cat":"SOURCES","informant":"CASSANDRA"},
- {"id":"gumshoe","name":"GUMSHOE, private eye","text":"New source. Nearly never wrong. Takes 18%.","cost":12000,"cat":"SOURCES","informant":"GUMSHOE","trust":35},
- {"id":"null","name":"NULL, hacker","text":"New source. Tech and banks.","cost":45000,"cat":"SOURCES","informant":"NULL","trust":45},
- {"id":"quartz","name":"QUARTZ","text":"New source. Central bank. Enormous trades.","cost":150000,"cat":"SOURCES","informant":"QUARTZ","trust":55},
- {"id":"margin","name":"Margin desk account","text":"Leverage up to 5x.","cost":9000,"cat":"MARKET","honest":true},
- {"id":"wire","name":"Newswire feed","text":"News windows on your tips are half as wide.","cost":14000,"cat":"MARKET"},
- {"id":"options","name":"Options desk account","text":"Leverage up to 10x.","cost":110000,"cat":"MARKET","needs":"margin","honest":true},
- {"id":"pool","name":"Dark pool seat","text":"Trade twice the size on every tip.","cost":80000,"cat":"MARKET","trust":45},
- {"id":"scrambler","name":"Line scrambler","text":"Trades draw 25% less heat. $500 a day.","cost":16000,"cat":"COVER","fee":500},
- {"id":"vanya","name":"Vanya, a lawyer of sorts","text":"Heat cools faster. Better odds in an audit. $1,500 a day.","cost":38000,"cat":"COVER","fee":1500},
- {"id":"shell","name":"Shell companies, set of five","text":"Somewhere sunny to send it all.","cost":750000,"cat":"COVER","trust":60,"act":2}
+ {
+  "id": "alarm",
+  "name": "Alarm clock, loud",
+  "text": "Start 30 minutes earlier.",
+  "cost": 2500,
+  "cat": "DESK"
+ },
+ {
+  "id": "modem",
+  "name": "56K modem",
+  "text": "Registry look-ups cost 1 minute, not 4.",
+  "cost": 4000,
+  "cat": "DESK"
+ },
+ {
+  "id": "coffee",
+  "name": "Pills from a man called Doc",
+  "text": "Start another 30 minutes earlier.",
+  "cost": 30000,
+  "cat": "DESK",
+  "needs": "alarm"
+ },
+ {
+  "id": "cassandra",
+  "name": "CASSANDRA, clairvoyant",
+  "text": "New source. Cheap. Sees all. Sees some of it wrong.",
+  "cost": 600,
+  "cat": "SOURCES",
+  "informant": "CASSANDRA"
+ },
+ {
+  "id": "gumshoe",
+  "name": "GUMSHOE, private eye",
+  "text": "New source. Nearly never wrong. Takes 18%.",
+  "cost": 12000,
+  "cat": "SOURCES",
+  "informant": "GUMSHOE",
+  "trust": 35
+ },
+ {
+  "id": "null",
+  "name": "NULL, hacker",
+  "text": "New source. Tech and banks.",
+  "cost": 45000,
+  "cat": "SOURCES",
+  "informant": "NULL",
+  "trust": 45
+ },
+ {
+  "id": "quartz",
+  "name": "QUARTZ",
+  "text": "New source. Central bank. Enormous trades.",
+  "cost": 150000,
+  "cat": "SOURCES",
+  "informant": "QUARTZ",
+  "trust": 55
+ },
+ {
+  "id": "margin",
+  "name": "Margin desk account",
+  "text": "Leverage up to 5x.",
+  "cost": 9000,
+  "cat": "MARKET",
+  "honest": true
+ },
+ {
+  "id": "wire",
+  "name": "Newswire feed",
+  "text": "News windows on your tips are half as wide.",
+  "cost": 14000,
+  "cat": "MARKET"
+ },
+ {
+  "id": "thurlow",
+  "name": "Thurlow's Letter, weekly",
+  "text": "Strikes out stories in the Courier that are already in the price.",
+  "cost": 7500,
+  "cat": "MARKET",
+  "honest": true
+ },
+ {
+  "id": "options",
+  "name": "Options desk account",
+  "text": "Leverage up to 10x.",
+  "cost": 110000,
+  "cat": "MARKET",
+  "needs": "margin",
+  "honest": true
+ },
+ {
+  "id": "pool",
+  "name": "Dark pool seat",
+  "text": "Trade twice the size on every tip.",
+  "cost": 80000,
+  "cat": "MARKET",
+  "trust": 45
+ },
+ {
+  "id": "scrambler",
+  "name": "Line scrambler",
+  "text": "Trades draw 25% less heat. $500 a day.",
+  "cost": 16000,
+  "cat": "COVER",
+  "fee": 500
+ },
+ {
+  "id": "vanya",
+  "name": "Vanya, a lawyer of sorts",
+  "text": "Heat cools faster. Better odds in an audit. $1,500 a day.",
+  "cost": 38000,
+  "cat": "COVER",
+  "fee": 1500
+ },
+ {
+  "id": "shell",
+  "name": "Shell companies, set of five",
+  "text": "Somewhere sunny to send it all.",
+  "cost": 750000,
+  "cat": "COVER",
+  "trust": 60,
+  "act": 2
+ }
 ]

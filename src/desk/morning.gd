@@ -26,6 +26,7 @@ var leaving := false
 var confirm := 0.0
 var step := 0
 var _lens: Polygon2D
+var _lens_for := ""
 var _ghosts: Node2D
 var _under: Node2D
 var _over: Node2D
@@ -488,7 +489,7 @@ func _process(dt: float) -> void:
 		if n is Paper:
 			n.modulate = room.tint()
 			n.hot = n.field_at(mouse - n.position) if tool == "pen" and n == item_at(mouse) and not n.tip.is_empty() else ""
-			n.queue_redraw()
+			n.refresh()
 		elif n is Piece: n.modulate = room.tint()
 	for s: Dictionary in _strips:
 		s.t += dt
@@ -501,12 +502,14 @@ func _process(dt: float) -> void:
 func _sync_lens() -> void:
 	_lens.visible = tool in REACH
 	if not _lens.visible: return
-	var rad: float = REACH[tool]
-	var pts := PackedVector2Array()
-	for i in 28: pts.append(Vector2(cos(i * TAU / 28), sin(i * TAU / 28)) * rad)
-	_lens.polygon = pts
+	if _lens_for != tool:      # setting the polygon re-triangulates it, so only when it changes
+		_lens_for = tool
+		var pts := PackedVector2Array()
+		for i in 28: pts.append(Vector2(cos(i * TAU / 28), sin(i * TAU / 28)) * float(REACH[tool]))
+		_lens.polygon = pts
 	_lens.position = mouse.round()
-	_lens.color = Color("150638") if tool == "torch" else Color("1b3a32")
+	var c := Color("150638") if tool == "torch" else Color("1b3a32")
+	if _lens.color != c: _lens.color = c
 	var src: Array = items.get_children().filter(func(n: Node) -> bool: return n is Paper and not n.has_meta("gone"))
 	while _ghosts.get_child_count() < src.size(): _ghosts.add_child(Paper.new())
 	var z := 1.0 if tool == "torch" else 3.0
@@ -518,7 +521,7 @@ func _sync_lens() -> void:
 		if not g.visible: continue
 		g.ghost_of(src[i])
 		g.mode = Paper.UV if tool == "torch" else Paper.LOUPE
-		g.queue_redraw()
+		g.refresh()
 
 
 func _paint_under() -> void:
@@ -565,7 +568,8 @@ func _paint_over() -> void:
 	elif held == null and item_at(mouse) == null: _tooltip()
 	if _clock_pop > 0.0:
 		var c := Db.rect("clockface").get_center()
-		Px.text(o, "fix5x8", c + Vector2(0, 22 + (1.6 - _clock_pop) * -4.0), _clock_pop_text, Color(Px.AMBER, minf(1.0, _clock_pop)), 1)
+		o.draw_rect(Rect2(c + Vector2(-20, 23), Vector2(40, 11)), Color(0, 0, 0, 0.8 * minf(1.0, _clock_pop)))
+		Px.text(o, "fix5x8", c + Vector2(0, 24), _clock_pop_text, Color(Px.AMBER, minf(1.0, _clock_pop)), 1)
 
 
 func _target(r: Rect2, label: String, c: Color) -> void:

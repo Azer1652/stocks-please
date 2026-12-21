@@ -87,7 +87,7 @@ func paint() -> void:
 func _story() -> void:
 	if t < 1.2: return
 	var a := clampf((t - 1.2) / 0.8, 0.0, 1.0)
-	for i in 14: draw_rect(Rect2(0, 220 + i * 10, 640, 10), Color(0, 0, 0, 0.86 * a * minf(1.0, i / 5.0)))
+	for i in 85: draw_rect(Rect2(0, 190 + i * 2, 640, 2), Color(0, 0, 0, 0.86 * a * smoothstep(0.0, 32.0, i)))
 	Px.text(self, "tim24b", Vector2(60, 240), ALL[id].name, Color(1, 0.94, 0.8, a))
 	var y := 272.0
 	var left := int(typed)

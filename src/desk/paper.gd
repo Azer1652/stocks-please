@@ -23,6 +23,7 @@ var spread := 0
 var hot := ""                 # field under the pen
 var born := 0.0
 var _seed := 0
+var _key := 0
 
 
 static func make(k: String, t := {}, d := {}) -> Paper:
@@ -34,6 +35,14 @@ static func make(k: String, t := {}, d := {}) -> Paper:
 	p._seed = hash([k, t.get("id", ""), d.get("t", "")])
 	if k == "orders": p.size.y = 30 + p._orders_height()
 	return p
+
+
+## Redraw only if something visible on the sheet changed; moving it does not count.
+func refresh() -> void:
+	var k := hash([kind, tip.get("id", ""), mode, circled, hot, snappedf(lift, 0.05), tab, spread, size, tip.get("torn", false)])
+	if k == _key: return
+	_key = k
+	queue_redraw()
 
 
 func rect() -> Rect2:
@@ -106,8 +115,8 @@ func _fax() -> void:
 	Px.dash(self, Vector2(6, 15), size.x - 12, thin, 1, 1)
 	Px.text(self, "fix4x6", Vector2(x, 21), "SOURCE", Px.FAINT)
 	_field("fax.source", "fix6x10", Vector2(x + 32, 18), f.source)
-	Px.text(self, "fix4x6", Vector2(size.x - 8, 21), "REF " + tip.id, Px.FAINT, 2)
 	Px.text(self, "fix4x6", Vector2(x, 33), "COMPANY", Px.FAINT)
+	Px.text(self, "fix4x6", Vector2(size.x - 8, 33), "REF " + tip.id, Px.FAINT, 2)
 	_field("fax.company", "fix6x10", Vector2(x, 40), f.company)
 	Px.text(self, "fix4x6", Vector2(x, 54), "TICKER", Px.FAINT)
 	_field("fax.ticker", "fix10x20", Vector2(x, 60), f.ticker)
@@ -167,7 +176,7 @@ func _memo() -> void:
 
 func _tape() -> void:
 	for r: Rect2 in [Rect2(30, 85, 34, 9), Rect2(92, 82, 34, 9), Rect2(70, 20, 9, 26), Rect2(71, 128, 9, 26)]:
-		draw_rect(r, Color(0.96, 0.92, 0.72, 0.45))
+		draw_rect(r, Color(0.96, 0.92, 0.72, 0.26))
 		Px.frame(self, r, Color(1, 1, 1, 0.12))
 
 
@@ -197,19 +206,21 @@ func _news() -> void:
 	draw_rect(Rect2(6, 33, size.x - 12, 1), Px.INK)
 	var y := 36
 	for h: Dictionary in data.paper:
+		var stale: bool = not h.real and "thurlow" in Game.owned
 		for l in Px.lines("tim10b", h.t, size.x - 16):
-			Px.text(self, "tim10b", Vector2(8, y), l, Color("1f1b24"))
+			var w := Px.text(self, "tim10b", Vector2(8, y), l, Color("1f1b24"))
+			if stale: Px.pen(self, PackedVector2Array([Vector2(5, y + 8), Vector2(9 + w * 0.5, y + 5), Vector2(11 + w, y + 7)]), Px.BLUE_INK)
 			y += 11
 		y += Px.para(self, "tim8", Vector2(8, y), h.s, size.x - 16, Color("3f3a45"), -1) + 4
 	draw_rect(Rect2(40, y - 1, size.x - 80, 1), Color("8e897c"))
-	Px.text(self, "tim8", Vector2(size.x / 2, y + 1), data.fluff.capitalize(), Color("5b5660"), 1)
+	Px.text(self, "tim8", Vector2(size.x / 2, y + 1), data.fluff.left(1).to_upper() + data.fluff.substr(1).to_lower(), Color("5b5660"), 1)
 	size.y = maxf(y + 14, 100)
 
 
 func _note() -> void:
 	_sheet_of(Color("e8d98e"), Color("a8964a"))
-	Px.text(self, "cour8b", Vector2(8, 7), "BURN AFTER READING", Px.RED)
-	Px.para(self, "cour8", Vector2(8, 22), data.text, size.x - 14, Px.INK, 0)
+	Px.text(self, "cour10b", Vector2(8, 6), "BURN AFTER READING", Px.RED)
+	Px.para(self, "cour10", Vector2(8, 22), data.text, size.x - 14, Px.INK, 0)
 
 
 func _orders_lines() -> Array:

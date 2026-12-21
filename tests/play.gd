@@ -4,7 +4,7 @@ extends Node
 ## godot tests/play.tscn -- --windowed days=5 path=syndicate seed=7 shots=/tmp/x speed=4
 
 var main: Node
-var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "read": "1"}
+var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": ""}
 var fails := 0
 var steps := 0
 var at := Vector2(320, 180)
@@ -18,6 +18,7 @@ func _ready() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.SAVE))
 	Engine.time_scale = float(opt.speed)
 	Engine.max_fps = 0
+	Opts.clock = opt.clock
 	main = load("res://src/main.tscn").instantiate()
 	add_child(main)
 	await run()
@@ -129,6 +130,21 @@ func shot(n: String) -> void:
 
 # ---------------------------------------------------------------- the game
 func run() -> void:
+	if opt.end != "":
+		for e: String in Ending.ALL if opt.end == "all" else opt.end.split(","):
+			Game.begin("straight" if e == "clean" else "syndicate", 7)
+			Game.ending = e
+			main.phase = ""
+			await main.ending()
+			await phase("ending")
+			await wait(2.4)
+			main.stage.typed = 9999.0
+			await wait(0.3)
+			await shot(e)
+		await press("file")
+		await wait(0.3)
+		await shot("casefile")
+		return
 	await phase("title")
 	await wait(1.6)
 	await shot("title")
@@ -155,6 +171,14 @@ func run() -> void:
 		await wait(0.2)
 		await phase("morning")
 	if opt.heat != "": Game.heat = float(opt.heat)
+	if opt.cash != "": Game.cash = float(opt.cash)
+	if opt.debt != "": Game.debt = float(opt.debt)
+	if opt.notes != "": Game.evidence = int(opt.notes)
+	if opt.owned != "": Game.owned.append_array(Array(opt.owned.split(",")))
+	if opt.act2 != "":
+		Game.act = 2
+		Game.debt = 0.0
+		Game.flags.jury = int(opt.act2)
 	for i in int(opt.days):
 		await day()
 		if Game.ending != "": break
@@ -177,6 +201,22 @@ func day() -> void:
 	var m: Morning = main.stage
 	await wait(0.4)
 	await shot("morning")
+	if opt.clock != "OFF":
+		# leave a packet open on the desk and let the bell ring
+		await click(Vector2(500, 140))
+		await wait(1.5)
+		await move(m.open_tips()[0].docs.size() * Vector2.ONE + Vector2(300, 250))
+		await button(true)
+		await move(Vector2(330, 260))
+		await until("the bell", func() -> bool: return main.phase == "terminal", 600)
+		await button(false)
+		await phase("terminal")
+		await market()
+		await phase("ledger")
+		await ledger()
+		await phase("night")
+		await night()
+		return
 	while not Game.queued().is_empty() and Game.time < Game.BELL - 12: await packet(m)
 	if not is_instance_valid(m) or main.phase != "morning": return
 	if Game.note.get("status", "") == "open":

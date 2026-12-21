@@ -304,6 +304,12 @@ func settle_market(m: Market) -> void:
 	for t: Dictionary in tips:
 		if t.status == "expired" and t.kind == "legit":
 			report.append({"k": "tip", "v": 0, "t": "REF %s %s: genuine. You never got to it." % [t.id, t.company]})
+	# how the newspaper did, for anyone who traded on it
+	var public_ids: Array = m.done.filter(func(p: Dictionary) -> bool: return not p.insider).map(func(p: Dictionary) -> String: return p.ticker)
+	for h: Dictionary in paper:
+		if path == "syndicate" and not h.c in public_ids: continue
+		var ch: float = m.change(h.c) * 100.0
+		report.append({"k": "tip", "v": 1 if h.real else 0, "t": "Courier on %s: %s %+.1f%%." % [h.c, "the story held." if h.real else "already in the price.", ch]})
 	pending = pending.filter(func(t: Dictionary) -> bool: return int(t.due) > day)
 	changed.emit()
 
@@ -374,7 +380,7 @@ func finish(e: String) -> void:
 # ================================================================ evening
 func can_buy(u: Dictionary) -> String:
 	if u.id in owned: return "OWNED"
-	if path == "straight" and not u.get("honest", false) and u.cat != "DESK": return "HIDDEN"
+	if path == "straight" and not u.get("honest", false): return "HIDDEN"
 	if u.has("act") and act < int(u.act): return "HIDDEN"
 	if u.has("needs") and not u.needs in owned: return "HIDDEN"
 	if u.has("trust") and trust < float(u.trust) and path == "syndicate": return "TRUST"
