@@ -14,7 +14,10 @@ void fragment() {
 	vec2 uv = UV + shake / RES;
 	vec2 c = uv - 0.5;
 	uv += c * dot(c, c) * 0.022 * crt;
-	vec2 q = (floor(uv * RES) + 0.5) / RES;
+	// hard pixels at whole-number scales, a one-screen-pixel blend at the seams of any other size
+	vec2 at = uv * RES;
+	vec2 seam = floor(at + 0.5);
+	vec2 q = (seam + clamp((at - seam) / max(fwidth(at), vec2(0.0001)), -0.5, 0.5)) / RES;
 	float ab = (hit * 2.0 + crt * 0.35) / RES.x;
 	vec3 col = vec3(texture(TEXTURE, q + vec2(ab, 0.0)).r, texture(TEXTURE, q).g, texture(TEXTURE, q - vec2(ab, 0.0)).b);
 	if (crt > 0.0) {

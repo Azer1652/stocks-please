@@ -30,6 +30,7 @@ func _ready() -> void:
 	post = ShaderMaterial.new()
 	post.shader = load("res://src/fx/post.gdshader")
 	box.material = post
+	box.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR      # the shader does its own snapping
 	add_child(box)
 	port = SubViewport.new()
 	port.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
