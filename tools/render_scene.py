@@ -245,7 +245,7 @@ cube((fx + .55, fy + .02, .3), (.3, .05, .08), mat("lcd", (.2, .3, .15), .4, emi
 lx, ly = dx(398), dy(150)
 cyl((lx, ly, .06), .36, .12, brass, bevel=.03); cyl((lx, ly, .14), .22, .06, brass, bevel=.02)
 cyl((lx, ly, .75), .035, 1.25, brass)
-sh_m = mat("shade", (.01, .20, .085), .12, emit=(.02, .75, .25), strength=.12, spec=.8)
+sh_m = mat("shade", (.008, .17, .07), .46, emit=(.02, .75, .25), strength=.12, spec=.35)
 sh_o = sphere((lx, ly, 1.22), 1.0, sh_m)
 bm = bmesh.new(); bm.from_mesh(sh_o.data)
 for v in bm.verts:  # squash the sphere towards a half-cylinder with soft ends
@@ -390,6 +390,11 @@ if CHAIR:
     ch["window"] = [round(v) for v in (*proj((dx(WIN[0]), .1, wz(-40))), *proj((dx(WIN[2]), .1, wz(WIN[3]))))]
     json.dump(ch, open(os.path.join(ROOT, "data", "anchors_chair.json"), "w"), indent=1); print(ch)
     r.resolution_x, r.resolution_y = W * SS, H * SS
+REGION = next((tuple(int(v) for v in a[9:].split(",")) for a in sys.argv if a.startswith("--region=")), None)
+if REGION:
+    r.use_border = True
+    r.border_min_x, r.border_max_x = REGION[0] / W, REGION[2] / W
+    r.border_min_y, r.border_max_y = 1 - REGION[3] / H, 1 - REGION[1] / H
 for st in (args or STATES.keys()):
     s = STATES[st]
     window.data.energy, window.data.color = s["win"][0], s["win"][1]
@@ -402,5 +407,11 @@ for st in (args or STATES.keys()):
     siren_r.data.energy = siren_b.data.energy = s.get("siren", 0)
     r.filepath = tmp
     bpy.ops.render.render(write_still=True)
-    pixelate(tmp, os.path.join(ART, f"{'chair' if CHAIR else 'desk'}_{st}.png"))
+    dst = os.path.join(ART, f"{'chair' if CHAIR else 'desk'}_{st}.png")
+    if REGION:  # touch up one part of an existing picture
+        from PIL import Image
+        old = Image.open(dst).convert("RGBA"); old.load()
+        pixelate(tmp, dst); new = Image.open(dst).convert("RGBA").crop(REGION); new.load()
+        old.paste(new, REGION[:2]); old.save(dst, optimize=True)
+    else: pixelate(tmp, dst)
     print("rendered", st)

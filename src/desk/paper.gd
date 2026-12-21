@@ -90,9 +90,7 @@ func _circle(r: Rect2) -> void:
 		var a := -2.2 + i / 26.0 * TAU * 1.08
 		var k := 1.0 + 0.05 * sin(i * 1.7 + _seed % 7) + (0.06 if i > 22 else 0.0)
 		pts.append((r.get_center() + Vector2(cos(a) * r.size.x * 0.52, sin(a) * r.size.y * 0.56) * k).round())
-	draw_polyline(pts, Px.RED, 1.0)
-	for i in pts.size(): pts[i] += Vector2(0, 1)
-	draw_polyline(pts, Color(Px.RED, 0.55), 1.0)
+	Px.pen(self, pts, Px.RED, 2)
 
 
 # ---------------------------------------------------------------- documents
@@ -116,7 +114,7 @@ func _fax() -> void:
 	var up: bool = f.action > 0
 	var ab := Rect2(size.x - 62, 58, 54, 22)
 	draw_rect(ab, Color("23202a"))
-	Px.text(self, "fix6x13b", Vector2(ab.position.x + 6, 63), "LONG" if up else "SHORT", Color("e4e2da"))
+	Px.text(self, "fix6x13", Vector2(ab.position.x + 7, 63), "LONG" if up else "SHORT", Color("e4e2da"))
 	var c := Vector2(ab.end.x - 9, 69)
 	var s := -1.0 if up else 1.0
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -3 * s), c + Vector2(4, -3 * s), c + Vector2(0, 4 * s)]), Color("e4e2da"))
@@ -129,7 +127,7 @@ func _fax() -> void:
 		y += 10
 	fields["fax.event"] = Rect2(x, top, size.x - 18, y - top)
 	Px.text(self, "fix4x6", Vector2(x, 121), "OUT ON", Px.FAINT)
-	_field("fax.due", "fix6x13b", Vector2(x + 32, 116), f.due)
+	_field("fax.due", "fix6x13", Vector2(x + 32, 116), f.due)
 	Px.dash(self, Vector2(6, 133), size.x - 12, thin, 1, 1)
 	Px.para(self, "fix5x7", Vector2(x, 139), f.line, size.x - 16, thin, 2)
 
@@ -228,8 +226,8 @@ func _orders_lines() -> Array:
 func _orders_height() -> int:
 	var h := 0
 	for l: Array in _orders_lines():
-		if l[0] != "": h += Px.lines("cour8b", l[0], size.x - 18).size() * Px.height("cour8b")
-		h += Px.lines("cour8", l[1], size.x - 18).size() * Px.height("cour8") + 5
+		if l[0] != "": h += Px.lines("cour10b", l[0], size.x - 18).size() * Px.height("cour10b")
+		h += Px.lines("cour10", l[1], size.x - 18).size() * Px.height("cour10") + 5
 	return h
 
 
@@ -240,8 +238,8 @@ func _orders() -> void:
 	draw_circle(Vector2(size.x - 9, 7), 3, Px.RED)
 	var y := 20
 	for l: Array in _orders_lines():
-		if l[0] != "": y += Px.para(self, "cour8b", Vector2(9, y), l[0], size.x - 18, Px.RED if l[0] == "TODAY ONLY" else Px.INK)
-		y += Px.para(self, "cour8", Vector2(9, y), l[1], size.x - 18, Px.INK) + 5
+		if l[0] != "": y += Px.para(self, "cour10b", Vector2(9, y), l[0], size.x - 18, Px.RED if l[0] == "TODAY ONLY" else Px.INK)
+		y += Px.para(self, "cour10", Vector2(9, y), l[1], size.x - 18, Px.INK) + 5
 
 
 # ---------------------------------------------------------------- the book

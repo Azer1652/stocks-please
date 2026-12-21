@@ -11,20 +11,26 @@ var clock := "STANDARD"
 var calm := false            # no flashes, no shake
 var hints := true
 var fullscreen := true
+var seen: Array = []         # endings reached, ever
 
 
 func _ready() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) == OK:
-		for k: String in ["sound", "music", "clock", "calm", "hints", "fullscreen"]: set(k, c.get_value("o", k, get(k)))
+		for k: String in ["sound", "music", "clock", "calm", "hints", "fullscreen", "seen"]: set(k, c.get_value("o", k, get(k)))
 	apply()
 
 
 func store() -> void:
 	var c := ConfigFile.new()
-	for k: String in ["sound", "music", "clock", "calm", "hints", "fullscreen"]: c.set_value("o", k, get(k))
+	for k: String in ["sound", "music", "clock", "calm", "hints", "fullscreen", "seen"]: c.set_value("o", k, get(k))
 	c.save(PATH)
 	apply()
+
+
+func saw(ending: String) -> void:
+	if not ending in seen: seen.append(ending)
+	store()
 
 
 func apply() -> void:

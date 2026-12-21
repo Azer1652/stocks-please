@@ -49,7 +49,6 @@ func _ready() -> void:
 	m.set_shader_parameter("px", r.size)
 	glass.material = m
 	glass.name = "Glass"
-	glass.z_index = 1
 	add_child(glass)
 	set_state("morning", true)
 
@@ -107,7 +106,6 @@ func _paint() -> void:
 	var m := _hand / 60.0
 	_hand_line(f, c, m * TAU, 12, ink)
 	_hand_line(f, c, m / 12.0 * TAU, 7, ink)
-	f.draw_line(c, c + Vector2(sin(_hand * 0.1), -cos(_hand * 0.1)).round() * 0.0, Px.RED)
 	f.draw_rect(Rect2(c, Vector2(1, 1)), Px.RED)
 	# calendar
 	var k := Db.rect("calendar")
@@ -127,6 +125,17 @@ func _paint() -> void:
 		Px.text(f, "helv10b", Vector2(n.get_center().x, 31), "$50M" if act2 else Cal.cash(Game.debt), Color("8c1f1a") * t, 1)
 		var left: int = (int(Game.flags.get("jury", 45)) if act2 else Game.deadline) - Game.day
 		Px.text(f, "helv8b", Vector2(n.get_center().x, 48), "%d DAY%s" % [left, "" if left == 1 else "S"] if left > 0 else "TODAY", (Px.RED if left <= 5 else Color("5c4a18")) * t, 1)
+	# tips waiting for their day, pinned under the calendar
+	var i_pin := 0
+	for p: Dictionary in Game.pending:
+		if i_pin >= 4: break
+		var n := Rect2(512 + (i_pin % 2) * 61, 78 + (i_pin / 2) * 15, 58, 12)
+		var now := int(p.due) == Game.day
+		f.draw_rect(Rect2(n.position + Vector2(1, 2), n.size), Color(0, 0, 0, 0.3))
+		f.draw_rect(n, (Color("f0b45a") if now else Color("d8d2c0")) * t)
+		f.draw_rect(Rect2(n.position + Vector2(28, -1), Vector2(2, 3)), Px.RED * t)
+		Px.text(f, "fix4x6", n.position + Vector2(4, 4), "%s %s" % [p.company, "TODAY" if now else Cal.short(p.due).left(6)], Px.INK * t)
+		i_pin += 1
 	# scanner: ten LEDs of trouble
 	var s := Db.rect("scanface")
 	var lit := ceili(Game.heat / 10.0)
