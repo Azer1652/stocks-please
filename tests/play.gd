@@ -4,7 +4,7 @@ extends Node
 ## godot tests/play.tscn -- --windowed days=5 path=syndicate seed=7 shots=/tmp/x speed=4
 
 var main: Node
-var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": ""}
+var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
 var fails := 0
 var steps := 0
 var at := Vector2(320, 180)
@@ -229,6 +229,20 @@ func day() -> void:
 		await night()
 		return
 	if opt.tour != "": await tour(m)
+	for k in int(opt.tear):
+		var t: Dictionary = Game.tips[0].duplicate(true)
+		t.merge({"id": "torn%d" % k, "torn": true}, true)
+		m.lay_torn(t, Vector2(378 + (k % 2) * 20, 182 + (k % 2) * 10))
+		await wait(1.0)
+		await mend(m, t)
+		for p: Paper in m._papers(t):
+			p.set_meta("gone", true)
+			p.queue_free()
+		for p: Piece in m._pieces(t):
+			print("  left: group %d at %s centre %s, under %s" % [p.group, p.position, p.position + p.center(), m.item_at(p.position + p.center())])
+			p.set_meta("gone", true)
+			p.queue_free()
+	opt.tear = ""
 	while not Game.queued().is_empty() and Game.time < Game.BELL - 12: await packet(m)
 	if not is_instance_valid(m) or main.phase != "morning": return
 	if Game.note.get("status", "") == "open":
@@ -245,6 +259,15 @@ func day() -> void:
 ## The things a day does not strictly need: the book, the pause menu, leaving and coming back.
 func tour(m: Morning) -> void:
 	opt.tour = ""
+	var courier: Paper = m.items.get_children().filter(func(n: Node) -> bool: return n is Paper and n.kind == "news")[0]
+	var home := courier.position
+	m._slide(courier, home + Vector2(-60, 0), 6.0)
+	await wait(0.3)
+	await drag(courier.position + Vector2(40, 60), courier.position + Vector2(40, 90))
+	var dropped := courier.position
+	await wait(6.0)
+	await check(courier.position == dropped, "a paper caught mid-slide stays where it is put")
+	await drag(courier.position + Vector2(40, 60), home + Vector2(40, 60))
 	var book: Paper = m.items.get_children().filter(func(n: Node) -> bool: return n is Paper and n.kind == "book")[0]
 	await click(book.position + Vector2(20, 40))
 	await check(book.kind == "open_book", "the rule book opens")
@@ -378,7 +401,7 @@ func packet(m: Morning) -> void:
 
 func mend(m: Morning, t: Dictionary) -> void:
 	await shot("torn")
-	for k in 8:
+	for k in 12:
 		var ps := m._pieces(t)
 		if ps.is_empty(): break
 		var a: Piece = ps[0]
@@ -387,12 +410,16 @@ func mend(m: Morning, t: Dictionary) -> void:
 			if p.group != a.group: other = p
 		if other == null: break
 		var from := Vector2.ZERO
-		for i in 40:
-			var c := other.center() + Vector2(randf_range(-24, 24), randf_range(-24, 24))
-			if m.item_at(other.position + c) == other:
-				from = other.position + c
+		for i in 200:
+			var spread := 24.0 if i < 40 else 90.0
+			var c := other.position + other.center() + Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
+			if Rect2(2, 2, 636, 356).has_point(c) and m.item_at(c) == other:
+				from = c
 				break
-		if from == Vector2.ZERO: continue
+		if from == Vector2.ZERO:      # buried: move whatever is on top of it
+			var c := (other.position + other.center()).clamp(Vector2(4, 4), Vector2(636, 356))
+			await drag(c, c + Vector2(-70, -20))
+			continue
 		await drag(from, from + a.position - other.position)
 	await check(paper(m, t, "memo") != null, "mended the torn memo of %s" % t.id)
 	await wait(0.3)
@@ -453,7 +480,8 @@ func market() -> void:
 		await until("the window", func() -> bool: return v.m.minute >= t.window[0] - 35, 60)
 		await press("co:" + t.company)
 		await press("fr:%.2f" % (float(opt.stake) / 100.0))
-		if Game.max_leverage() >= 2.0: await press("lv:2")
+		var lev := minf(float(opt.lev), Game.max_leverage())
+		if lev >= 2.0: await press("lv:%d" % int(lev))
 		if v.m.stocks[t.company].event.fired: continue
 		await press("exec")
 		await check(v.m.positions.has(t.company), "opened %s" % t.company)
@@ -480,7 +508,9 @@ func ledger() -> void:
 	await click(Vector2(20, 20))
 	await wait(1.0)
 	await shot("ledger")
-	if Game.debt > 0.0 and v.after_bills() > 40000.0: await press("sh:%.2f" % float(opt.share))
+	if opt.late != "":       # keep the money working and settle at the end, as the simulated players do
+		if Game.debt > 0.0 and (v.after_bills() > Game.debt + 30000.0 or Game.day >= Game.deadline - 1): await press("sh:1.00")
+	elif Game.debt > 0.0 and v.after_bills() > 40000.0: await press("sh:%.2f" % float(opt.share))
 	await press("sign")
 	await wait(1.0)
 	await shot("signed")
@@ -508,7 +538,7 @@ func night() -> void:
 		else: await press("next")
 	await wait(0.4)
 	await shot("classifieds")
-	for id: String in ["alarm", "margin", "modem", "wire", "gumshoe", "vanya", "scrambler"]:
+	for id: String in ["margin", "alarm", "modem", "wire", "gumshoe", "vanya", "scrambler"]:
 		if Game.can_buy(Db.upgrade[id]) == "" and Game.cash - Db.upgrade[id].cost > 27000.0:
 			await press("buy:" + id)
 			await check(id in Game.owned, "bought " + id)

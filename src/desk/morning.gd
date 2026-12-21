@@ -128,10 +128,13 @@ func _press() -> void:
 		_press_fixed()
 		return
 	held = it
+	_catch(it)
 	grab = it.position - mouse
 	if it is Piece:
 		for p: Piece in _pieces(it.tip):
-			if p.group == it.group: items.move_child(p, -1)
+			if p.group != it.group: continue
+			_catch(p)
+			items.move_child(p, -1)
 	items.move_child(it, -1)
 
 
@@ -254,16 +257,20 @@ func _pull() -> void:
 	var spots := {"fax": Vector2(236 + slot * 24, 184 + slot * 12), "memo": Vector2(378 + slot * 20, 182 + slot * 10), "sheet": Vector2(98 + slot * 16, 232)}
 	for d: String in t.docs:
 		if d == "memo" and t.torn:
-			var ps := Piece.tear(t)
-			var off := [Vector2(8, 14), Vector2(36, -4), Vector2(-20, 30), Vector2(26, 22)]
-			ps.shuffle()
-			for i in 4:
-				_add(ps[i], Vector2(495, 120) - ps[i].center())
-				_slide(ps[i], spots.memo + off[i] + Vector2(randi_range(-10, 10), randi_range(-6, 6)), 0.5 + i * 0.12)
+			lay_torn(t, spots.memo)
 			continue
 		var p := Paper.make(d, t)
 		_add(p, Vector2(495 - p.size.x / 2, 118))
 		_slide(p, spots[d], 0.55 + 0.15 * t.docs.find(d))
+
+
+func lay_torn(t: Dictionary, at: Vector2) -> void:
+	var ps := Piece.tear(t)
+	var off := [Vector2(8, 14), Vector2(36, -4), Vector2(-20, 30), Vector2(26, 22)]
+	ps.shuffle()
+	for i in 4:
+		_add(ps[i], Vector2(495, 120) - ps[i].center())
+		_slide(ps[i], at + off[i] + Vector2(randi_range(-10, 10), randi_range(-6, 6)), 0.5 + i * 0.12)
 
 
 func _deliver_note() -> void:
@@ -278,6 +285,14 @@ func _deliver_note() -> void:
 func _slide(n: Node2D, to: Vector2, secs: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(n, "position", to.round(), secs).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	n.set_meta("slide", tw)
+
+
+## A hand on a paper that is still sliding stops it.
+func _catch(n: Node2D) -> void:
+	if n.has_meta("slide"):
+		n.get_meta("slide").kill()
+		n.remove_meta("slide")
 
 
 func _snap(it: Piece) -> void:

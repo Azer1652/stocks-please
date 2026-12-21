@@ -2,6 +2,9 @@ class_name Evening
 ## Night messages, dilemmas and the offers that end the game. Text and consequences together, so each
 ## call can be read top to bottom.
 
+## Money made so far (cash plus what is paid off). Simulated runs that clear the debt usually stand well above this by then.
+const PACE := {8: 80_000.0, 17: 300_000.0}
+
 
 static func _m(from: String, text: Array, id := "", choices: Array = []) -> Dictionary:
 	var m := {"from": from, "text": text, "id": id}
@@ -81,6 +84,10 @@ static func _story(out: Array) -> void:
 					out.append(_m("BRANDT", ["I asked for one thing.", "It is %s now. Do not call me." % Cal.short(g.deadline)]))
 				else: out.append(_m("BRANDT", ["The board has seen your payment. They have stopped using the word 'police'. The date stands."]))
 			out.append(_m("BROKER", ["Some of what we get now comes out of bins. Torn. Piece it together on the desk before you judge it."]))
+	if g.act == 1 and PACE.has(g.day) and g.cash + g.TERMS.syndicate.debt - g.debt < PACE[g.day]:
+		out.append(_m("BROKER", ["I have done your sums. At this speed you will be a very careful man who still owes it.",
+			"When a packet is clean, lean on it." + ("" if g.max_leverage() >= 5.0 else " The margin desk is in the classifieds. It lends five for one."),
+			"When it is only probably clean, do not."]))
 	if g.act == 1 and g.deadline - g.day == 5:
 		out.append(_m("BRANDT", ["Five days. %s outstanding. I have had your nameplate unscrewed, to save time." % Cal.money(g.debt)]))
 

@@ -4,15 +4,16 @@ extends Node
 
 const P := {
 	# eye: chance to notice each lie. stake: share of cash per trade. cover: decoy public trades a day.
-	"careful": {"eye": 0.97, "stake": 0.6, "lev": 3.0, "cover": 2, "bribe": true, "lead": 100, "shop": true, "rest": 62.0},
-	"average": {"eye": 0.85, "stake": 0.6, "lev": 3.0, "cover": 1, "bribe": true, "lead": 60, "shop": true, "rest": 70.0},
+	"careful": {"eye": 0.97, "stake": 0.5, "lev": 5.0, "cover": 2, "bribe": true, "lead": 100, "shop": true, "rest": 62.0},
+	"timid": {"eye": 0.97, "stake": 0.5, "lev": 2.0, "cover": 1, "bribe": true, "lead": 60, "shop": true, "rest": 62.0},
+	"average": {"eye": 0.85, "stake": 0.5, "lev": 5.0, "cover": 1, "bribe": true, "lead": 60, "shop": true, "rest": 70.0},
 	"greedy": {"eye": 0.95, "stake": 1.0, "lev": 10.0, "cover": 0, "bribe": false, "lead": 15, "shop": true, "rest": 999.0},
 	"sloppy": {"eye": 0.5, "stake": 0.5, "lev": 2.0, "cover": 0, "bribe": true, "lead": 60, "shop": true, "rest": 999.0},
 	"blind": {"eye": 0.0, "stake": 0.5, "lev": 2.0, "cover": 0, "bribe": true, "lead": 60, "shop": false, "rest": 999.0},
 	"shredder": {"eye": 1.0, "stake": 0.0, "lev": 1.0, "cover": 0, "bribe": true, "lead": 60, "shop": false, "rest": 0.0},
 	"honest": {"eye": 1.0, "stake": 0.9, "lev": 5.0, "cover": 0, "bribe": true, "lead": 60, "shop": true, "rest": 0.0, "read": 0.95},
 	"honest_lazy": {"eye": 1.0, "stake": 0.6, "lev": 2.0, "cover": 0, "bribe": true, "lead": 60, "shop": false, "rest": 0.0, "read": 0.7},
-	"kingpin": {"eye": 0.97, "stake": 0.7, "lev": 4.0, "cover": 3, "bribe": true, "lead": 100, "shop": true, "rest": 60.0, "act2": true},
+	"kingpin": {"eye": 0.97, "stake": 0.6, "lev": 5.0, "cover": 3, "bribe": true, "lead": 100, "shop": true, "rest": 60.0, "act2": true},
 }
 const WISH := ["alarm", "modem", "margin", "scrambler", "gumshoe", "wire", "vanya", "coffee", "null", "pool", "quartz", "options"]
 

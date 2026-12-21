@@ -208,6 +208,13 @@ func _saves() -> void:
 
 
 func _evening() -> void:
+	# a slow start gets a warning, a good one does not
+	for made: float in [30_000.0, 200_000.0]:
+		Game.begin("syndicate", 5)
+		Game.day = 8
+		Game.cash = made
+		var warned := Evening.begin_night().any(func(m: Dictionary) -> bool: return "done your sums" in m.text[0])
+		ok(warned == (made < Evening.PACE[8]), "pace warning at %d" % int(made))
 	# every message in every plausible state must be answerable
 	for s in 25:
 		Game.begin("syndicate", 300 + s)
