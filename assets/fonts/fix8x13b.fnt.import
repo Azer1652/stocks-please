@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cicc2wonvl102"
+path="res://.godot/imported/fix8x13b.fnt-f17ad247390e09a50614508a89275eac.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/fix8x13b.fnt"
+dest_files=["res://.godot/imported/fix8x13b.fnt-f17ad247390e09a50614508a89275eac.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

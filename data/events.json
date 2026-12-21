@@ -1,0 +1,39 @@
+{
+ "BIO":[
+  {"subject":"Trial results","good":["{X} clears final trial","The {X} cohort has cleared every endpoint. Approval is a formality. Nobody outside this floor is to know before the announcement."],"bad":["{X} fails final trial","The {X} cohort did not clear a single endpoint. We will withdraw the filing. Nobody outside this floor is to know."]},
+  {"subject":"Hospital contract","good":["State hospitals sign for {X}","The state hospitals have signed for {X}, sole supplier, six years. Champagne is on ice. Say nothing."],"bad":["State hospitals drop {X}","The state hospitals have cancelled {X} with immediate effect. We are preparing a statement. Say nothing."]},
+  {"subject":"Side effects","good":["Safety board exonerates {X}","The safety board found no link between {X} and the fainting. The warning label comes off this week."],"bad":["Safety board recalls {X}","The safety board has linked {X} to the fainting. A full recall will be ordered this week. Shred your notes."]},
+  {"subject":"Patent hearing","good":["Court upholds {X} patent","Counsel confirms the court has upheld the {X} patent. No rival may sell a copy for eleven years."],"bad":["Court voids {X} patent","Counsel confirms the court has voided the {X} patent. Copies will be on shelves within the month."]}
+ ],
+ "TECH":[
+  {"subject":"Year 2000 audit","good":["Y2K audit: fully compliant","The auditors found no date fault in any product. We are the only firm on the list to pass. Release to follow."],"bad":["Y2K audit: every unit fails","Every unit we have shipped since 1994 believes it will be 1900 in January. Legal is drafting the apology."]},
+  {"subject":"Acquisition talks","good":["Buyout at a premium","The board has accepted the offer at a very handsome premium. Do not buy shares yourselves. We mean it."],"bad":["Buyout collapses","The buyer opened our books, closed them, and left. There will be no offer. There was a taxi."]},
+  {"subject":"Defence order","good":["Wins {X} defence order","The ministry has chosen us for {X}. It doubles the order book overnight. Strictly embargoed."],"bad":["Loses {X} defence order","The ministry has given {X} to somebody else. That was half of next year. Strictly embargoed."]},
+  {"subject":"Factory yields","good":["{X} line beats forecast","The {X} line is producing at twice forecast with almost no waste. We will raise guidance at the bell."],"bad":["{X} line scrapped","Nine in ten {X} units are being swept off the floor. The line will be scrapped and the cost written down."]}
+ ],
+ "SHIP":[
+  {"subject":"The {X}","good":["Missing {X} found, cargo intact","The {X} has been found at anchor, crew merry, cargo untouched. The insurers will be told at the bell."],"bad":["{X} lost with all cargo","The {X} is on the bottom with everything aboard her. Crew safe. The insurers will contest it."]},
+  {"subject":"Dock dispute","good":["Strike called off","The union has settled. All cranes move from the next tide. The papers do not have it yet."],"bad":["Dockers walk out","Talks have failed. Every crane stops at the next tide and the union has funds for a long winter."]},
+  {"subject":"Canal rights","good":["Granted canal priority","We have been granted priority through the canal. Six days off every voyage. Rivals will be livid."],"bad":["Barred from the canal","The canal authority has barred our whole fleet over unpaid dues. It is the long way round from now on."]},
+  {"subject":"Customs inspection","good":["Customs clears the fleet","Customs opened every container and found only what we declared. A first. The fleet sails free."],"bad":["Customs impounds the fleet","Customs opened one container and has now impounded the fleet. Do not take calls from journalists."]}
+ ],
+ "ENRG":[
+  {"subject":"Survey: {X} field","good":["{X} field is a giant","The {X} cores came up black for ninety metres. It is the largest find in a decade. Tell no one."],"bad":["{X} field is dry","The {X} cores came up as wet sand for ninety metres. We bought a very expensive beach. Tell no one."]},
+  {"subject":"Pipeline licence","good":["Pipeline licence granted","The minister signed the pipeline licence last night. Work starts at once. Announcement to follow."],"bad":["Pipeline licence refused","The minister has refused the pipeline licence and will not see us again. Announcement to follow."]},
+  {"subject":"Reactor inspection","good":["Reactor passes inspection","The inspectors have passed the reactor for another twenty years. We can stop holding our breath."],"bad":["Reactor ordered shut","The inspectors have ordered the reactor shut by the weekend. Please stop using the word 'glow'."]},
+  {"subject":"Supply treaty","good":["Signs {X} supply treaty","The {X} treaty is signed. We supply the whole coast at a price we would be ashamed to print."],"bad":["{X} supply treaty torn up","The other side has torn up the {X} treaty. We now own a great deal of gas and no customers."]}
+ ],
+ "FOOD":[
+  {"subject":"Harvest figures","good":["Bumper harvest, costs halve","The harvest is the best on record and our costs have halved. We see no reason to cut prices."],"bad":["Harvest fails, costs double","The harvest is mud. Our costs have doubled and the supermarkets will not pay a penny more."]},
+  {"subject":"Health inspection","good":["Clean bill for main plant","The inspectors ate lunch in the main plant, by choice. Full marks. The reopening is confirmed."],"bad":["Main plant closed: rats","The inspectors met the rats. The main plant is closed until further notice. So is the canteen."]},
+  {"subject":"New product: {X}","good":["{X} sells out nationwide","{X} has sold out in every city we tried. We are printing more labels tonight. Guidance will rise."],"bad":["{X} withdrawn from sale","{X} is being pulled from every shelf. The smell was reported in three cities. Prepare a loss."]},
+  {"subject":"Railway contract","good":["Wins railway catering","The railways have given us every buffet car in the country. A captive market, quite literally."],"bad":["Loses railway catering","The railways have thrown us out of every buffet car. They mentioned the egg sandwich by name."]}
+ ],
+ "BANK":[
+  {"subject":"Rate decision","good":["Central bank will cut rates","The committee has voted to cut by half a point. Our bond book gains at a stroke. Embargoed until release."],"bad":["Central bank will raise rates","The committee has voted to raise by half a point. Our bond book is under water. Embargoed until release."]},
+  {"subject":"Rescue package","good":["Treasury will back deposits","The Treasury will stand behind every deposit we hold. The run is over before it began."],"bad":["Treasury refuses rescue","The Treasury has declined to stand behind us. When the doors open there will be a queue."]},
+  {"subject":"Overseas loans","good":["{X} repays in full","{X} is repaying the entire loan, with interest. We had already written it off. Keep this to yourselves."],"bad":["{X} defaults on loans","{X} has defaulted on the entire loan. It is most of our capital. Keep this to yourselves."]},
+  {"subject":"Merger ruling","good":["Regulator waves merger through","The regulator will wave the merger through with no conditions. Somebody must owe somebody a favour."],"bad":["Regulator blocks merger","The regulator will block the merger and open an inquiry into how we came to propose it."]}
+ ],
+ "names":{"BIO":["Dormex","Calmavine","Tresolin","Ovaquil","Panderol","Nervastat"],"TECH":["LONGBOW","the Mk IV","PERISCOPE","Tally-3","GREYFOX"],"SHIP":["Marguerite","Sable Queen","Ostend Star","Lady Agatha","Perseverance"],"ENRG":["Hollin","North Tarn","Karsk","Dunmere","Vostok"],"FOOD":["CrustiPuffs","Minty Milk","Herring Bites","Plum Fizz","Oat Royale"],"BANK":["Ruritania","Costaguana","Sylvania","Freedonia"]}
+}

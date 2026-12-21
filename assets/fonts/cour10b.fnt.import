@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://1d7kq4erndwc"
+path="res://.godot/imported/cour10b.fnt-c0a0793079f2c9a0e595d4e56baa7d4f.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/cour10b.fnt"
+dest_files=["res://.godot/imported/cour10b.fnt-c0a0793079f2c9a0e595d4e56baa7d4f.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

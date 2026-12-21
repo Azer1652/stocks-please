@@ -1,0 +1,20 @@
+[
+ {"id":"MAGPIE","who":"lab technician","fax":"555-0142","sectors":["BIO"],"cut":0.10,"rel":0.96,"start":true,
+  "lines":["Saw it on the bench myself. Please be quick.","They made us sign something. I took a copy.","I can't keep doing this. Same account as before.","Nobody looks at the cleaning rota. Or at me."]},
+ {"id":"LEDGER","who":"disgruntled accountant","fax":"555-0177","sectors":["TECH","FOOD"],"cut":0.12,"rel":0.97,"start":true,
+  "lines":["Figures don't lie. Directors do.","Nineteen years. They gave me a clock.","I did the sums twice. So should you.","Filed under G, for greed."]},
+ {"id":"STEVEDORE","who":"dock foreman","fax":"555-0119","sectors":["SHIP"],"cut":0.09,"rel":0.94,"start":true,
+  "lines":["Boats talk. I listen.","Found this in the harbour office bin.","My lads know nothing. Keep it so.","Tide's turning. Move your money."]},
+ {"id":"WILDCAT","who":"rig geologist","fax":"555-0163","sectors":["ENRG"],"cut":0.11,"rel":0.94,"start":true,
+  "lines":["Straight from the core samples.","Satellite phone costs a fortune. Pay me.","I drew the map they're lying about.","It's cold, it's dark, and I'm right."]},
+ {"id":"MUTT","who":"sleeps behind the Exchange","fax":"555-0101","sectors":["TECH","FOOD","SHIP","BIO"],"cut":0.04,"rel":0.90,"start":true,"torn":true,
+  "lines":["You'd be amazed what they throw away.","Dry when I found it. Sorry.","Bin behind the Exchange. Tuesday's.","Could use a coat, if it comes in."]},
+ {"id":"GUMSHOE","who":"private investigator","fax":"555-0188","sectors":["TECH","SHIP","FOOD","ENRG"],"cut":0.18,"rel":0.99,"start":false,
+  "lines":["Followed the driver. Then the wife.","Photographs cost extra.","He burns his papers. Not well.","My rates went up. So did the stock."]},
+ {"id":"NULL","who":"hacker, probably a teenager","fax":"555-0110","sectors":["TECH","BANK"],"cut":0.14,"rel":0.97,"start":false,
+  "lines":["password was 'password' lol","their firewall is a guy named steve","u didnt get this from me. u didnt get this","printed ur boss's mail too. hes sad"]},
+ {"id":"CASSANDRA","who":"clairvoyant, walk-ins welcome","fax":"555-0133","sectors":["BIO","FOOD","SHIP","ENRG","TECH"],"cut":0.05,"rel":0.66,"start":false,
+  "lines":["The cards were very clear on this.","I saw a tower, falling. Or rising.","Mercury is involved. As ever.","You will meet a tall dark margin call."]},
+ {"id":"QUARTZ","who":"nobody knows","fax":"555-0199","sectors":["BANK"],"cut":0.20,"rel":0.98,"start":false,
+  "lines":["You were not sent this.","The meeting ended eleven minutes ago.","Memorise. Destroy.","There are nine people in that room."]}
+]

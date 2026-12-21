@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://jt435g0tngew"
+path="res://.godot/imported/fix4x6.fnt-96df2051d8638bb07459837b950c335b.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/fix4x6.fnt"
+dest_files=["res://.godot/imported/fix4x6.fnt-96df2051d8638bb07459837b950c335b.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

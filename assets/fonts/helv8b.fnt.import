@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cworgqlta0ph8"
+path="res://.godot/imported/helv8b.fnt-faac22bea341faee71b138625c3b3a65.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/helv8b.fnt"
+dest_files=["res://.godot/imported/helv8b.fnt-faac22bea341faee71b138625c3b3a65.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

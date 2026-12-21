@@ -1,0 +1,13 @@
+[
+ {"id":"TICKER","day":1,"title":"The Registry is gospel","text":"Company and ticker on the fax must match the Exchange Registry letter for letter. A zero is not an O.","flaws":["ticker","name"]},
+ {"id":"FRESH","day":2,"title":"Old news is no news","text":"A fax sent more than 2 trading days ago is stale. Check the date it was sent.","flaws":["stale"]},
+ {"id":"WEEKEND","day":2,"title":"The Exchange sleeps","text":"No trading Saturday or Sunday. News due on a weekend is invented.","flaws":["weekend"]},
+ {"id":"MEMO","day":3,"title":"Paper must agree","text":"Each fax now comes with a company memo. If the memo is good news, the fax must say LONG. Bad news, SHORT.","flaws":["direction"]},
+ {"id":"OFFICER","day":4,"title":"Know the hand","text":"Memos are signed by a CURRENT officer. Compare the hand with the specimen on file.","flaws":["signature","resigned"]},
+ {"id":"CONTACT","day":5,"title":"One source, one line","text":"Every source faxes from one number. It is in CONTACTS. Any other number is not them.","flaws":["faxno"]},
+ {"id":"LETTERHEAD","day":6,"title":"Read the letterhead","text":"Street address and emblem must match the Registry. Forgers use old stationery.","flaws":["address","logo"]},
+ {"id":"UV","day":8,"title":"Hold it to the lamp","text":"Under UV, real memos show their sector's watermark. See MARKS. Wrong mark or no mark: forged.","flaws":["nomark","wrongmark"]},
+ {"id":"STING","day":10,"title":"The Division plants paper","text":"The Enforcement Division is baiting us. Their seal glows under UV. Their lines begin 202. Touch nothing of theirs.","flaws":["seal","prefix"]},
+ {"id":"MICRO","day":12,"title":"The line that is not a line","text":"The rule under a signature is microprint. Under the loupe it repeats the ticker. Anything else is a copy.","flaws":["micro"]},
+ {"id":"SUMS","day":14,"title":"Do the arithmetic","text":"Where figures are attached, they must add up. Forgers are lazy.","flaws":["sum"]}
+]

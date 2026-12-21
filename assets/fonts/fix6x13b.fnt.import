@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://dvpuage124xrg"
+path="res://.godot/imported/fix6x13b.fnt-d8cf8501008415b4e814c074a179902f.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/fix6x13b.fnt"
+dest_files=["res://.godot/imported/fix6x13b.fnt-d8cf8501008415b4e814c074a179902f.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

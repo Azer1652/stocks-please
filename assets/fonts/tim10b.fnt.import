@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://dutgtf15xens3"
+path="res://.godot/imported/tim10b.fnt-0cccc654bad0fccb76f0c12258950096.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/tim10b.fnt"
+dest_files=["res://.godot/imported/tim10b.fnt-0cccc654bad0fccb76f0c12258950096.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

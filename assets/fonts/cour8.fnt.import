@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://bemq4m7udoai"
+path="res://.godot/imported/cour8.fnt-4d6ea675237efda6987bbde1ff37d5e5.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/cour8.fnt"
+dest_files=["res://.godot/imported/cour8.fnt-4d6ea675237efda6987bbde1ff37d5e5.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

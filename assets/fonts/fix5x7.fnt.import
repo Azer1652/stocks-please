@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://dwmsia5271orh"
+path="res://.godot/imported/fix5x7.fnt-e37be4c0096701b58039f40273e432e1.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/fix5x7.fnt"
+dest_files=["res://.godot/imported/fix5x7.fnt-e37be4c0096701b58039f40273e432e1.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

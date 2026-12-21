@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cfas2kwpqh2q4"
+path="res://.godot/imported/fix7x13b.fnt-6061c4deb6ed6fdd034b8bd28812f5b2.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/fix7x13b.fnt"
+dest_files=["res://.godot/imported/fix7x13b.fnt-6061c4deb6ed6fdd034b8bd28812f5b2.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

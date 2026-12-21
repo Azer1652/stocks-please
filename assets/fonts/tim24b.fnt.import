@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://ccsfafrjo58g1"
+path="res://.godot/imported/tim24b.fnt-c127a7504e08170237c1c248145cb3b7.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/tim24b.fnt"
+dest_files=["res://.godot/imported/tim24b.fnt-c127a7504e08170237c1c248145cb3b7.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

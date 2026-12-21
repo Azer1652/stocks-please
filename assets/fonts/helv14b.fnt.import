@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://denpw53pvhom8"
+path="res://.godot/imported/helv14b.fnt-a6d27129e46b6d361f7b7e811bb97740.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/helv14b.fnt"
+dest_files=["res://.godot/imported/helv14b.fnt-a6d27129e46b6d361f7b7e811bb97740.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

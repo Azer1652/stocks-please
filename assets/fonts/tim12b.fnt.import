@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://v8ahtb5pj7fp"
+path="res://.godot/imported/tim12b.fnt-60cb71cdb72c4dcda370eb46b4b6e0d7.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/tim12b.fnt"
+dest_files=["res://.godot/imported/tim12b.fnt-60cb71cdb72c4dcda370eb46b4b6e0d7.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

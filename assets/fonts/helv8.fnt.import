@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://d050314r0pnhq"
+path="res://.godot/imported/helv8.fnt-b6f7c430075d11a59287a28234d03100.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/helv8.fnt"
+dest_files=["res://.godot/imported/helv8.fnt-b6f7c430075d11a59287a28234d03100.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

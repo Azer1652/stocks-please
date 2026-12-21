@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://co33k2vl2o0cy"
+path="res://.godot/imported/tim10.fnt-85693dcc689655159c390ab756d19830.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/tim10.fnt"
+dest_files=["res://.godot/imported/tim10.fnt-85693dcc689655159c390ab756d19830.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
