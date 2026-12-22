@@ -17,6 +17,8 @@ var touch := false           # a finger was the last thing to point at the game;
 
 func _ready() -> void:
 	touch = DisplayServer.is_touchscreen_available()
+	# Phones with 120 Hz screens would draw everything twice and run hot for it. (62, so a 60 Hz screen never skips.)
+	if OS.has_feature("web") and touch: Engine.max_fps = 62
 	var c := ConfigFile.new()
 	if c.load(PATH) == OK:
 		for k: String in ["sound", "music", "clock", "calm", "hints", "fullscreen", "seen"]: set(k, c.get_value("o", k, get(k)))

@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Stocks, Please</title>
-<meta name="claude:search" content="Stocks, Please is a playable browser game in the spirit of Papers, Please, set at an insider trader's desk in 1999. The player checks faxes and memos for forgeries, trades on the real ones in a live green-screen market, pays off informants and a debt, and tries not to be raided. Pixel art, rain, a CRT and seven endings.">
+<meta name="description" content="A browser game in the spirit of Papers, Please, set at an insider trader's desk in 1999. The player checks faxes and memos for forgeries, trades on the real ones in a live green-screen market, pays off informants and a debt, and tries not to be raided. Pixel art, rain, a CRT and seven endings.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#04060c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!--SITE--><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><!--/SITE-->
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -21,6 +24,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 #load p{margin:0;color:#58c98a;max-width:44ch}
 button{font:inherit;font-weight:700;color:#04140d;background:#ffc14a;border:0;padding:12px 28px;min-height:44px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff}
+#build{position:fixed;right:12px;bottom:8px;font-size:12px;opacity:.7}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -33,31 +37,45 @@ button:focus-visible{outline:3px solid #fff}
 <p id="say">Dialling the exchange…</p>
 <button id="go" hidden>Sit down</button>
 <p id="how">Mouse and keyboard, with sound. Best in a large window.</p>
+<p id="build"><!--BUILD--></p>
 </div>
 <script src="index.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), bar = $("bar").firstElementChild, say = $("say");
 const CONFIG = /*CONFIG*/{};
-const PARTS = /*PARTS*/[];
-// The engine is one 39 MB file; it is stored in pieces and stitched together here.
+// On a site the engine (39 MB) and the game are stored gzipped, under names that change with their contents.
+const FILES = /*FILES*/{};
 const real = window.fetch.bind(window);
-const SIZE = CONFIG.fileSizes["index.wasm"] + CONFIG.fileSizes["index.pck"];
+const SIZE = Object.values(FILES).reduce((n, f) => n + f[1], 0) || CONFIG.fileSizes["index.wasm"] + CONFIG.fileSizes["index.pck"];
 let got = 0;
+// Sites are cached for minutes; a new build should show at once. At most one reload per build seen, so this cannot loop.
+const newest = async gone => {
+  try {
+    const t = await (await real(location.pathname, { cache: "no-cache" })).text(), mine = $("build").textContent, key = "was " + mine;
+    if ((!gone && t.includes(mine)) || sessionStorage.getItem(key) || $("load").hidden) return;
+    sessionStorage.setItem(key, "1"); location.reload();
+  } catch (e) { /* offline, or a plain file */ }
+};
+if (FILES["index.wasm"]) newest();
 const track = n => { got += n; bar.style.width = Math.min(100, got / SIZE * 100) + "%"; };
+const unzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
 async function pull(url) {
   const r = await real(url);
+  if (r.status === 404) newest(true);      // an old page asking for a build that is gone
   if (!r.ok) throw new Error(url + " " + r.status);
   const rd = r.body.getReader(), out = [];
   for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); track(value.length); }
-  return new Blob(out);
+  // some hosts unpack gzip on the way, so look before unpacking
+  const all = new Blob(out), head = new Uint8Array(await all.slice(0, 2).arrayBuffer());
+  return head[0] === 0x1f && head[1] === 0x8b ? unzip(all) : all;
 }
 // In the single-file build everything the game needs is in the page itself, gzipped, so it runs from a plain file.
 const inside = async n => {
   const e = $("f:" + n), raw = atob(e.textContent.trim()), b = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
   e.remove();
-  const out = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  const out = await unzip(new Blob([b]));
   track(out.size);
   return out;
 };
@@ -70,11 +88,8 @@ if (self.AudioWorklet) {
 }
 window.fetch = async (u, o) => {
   const m = String(u.url || u).split("/").pop().split("?")[0];
-  if ($("f:" + m)) return new Response(await inside(m), { headers: { "Content-Type": m.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } });
-  const n = String(u.url || u).split("/").pop().split("?")[0];
-  if (n === "index.wasm") return new Response(new Blob(await Promise.all(PARTS.map(pull))), { headers: { "Content-Type": "application/wasm" } });
-  if (n === "index.pck") return new Response(await pull("index.pck"));
-  return real(u, o);
+  const body = $("f:" + m) ? await inside(m) : FILES[m] ? await pull(FILES[m][0]) : null;
+  return body ? new Response(body, { headers: { "Content-Type": m.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } }) : real(u, o);
 };
 // Phones: fill the screen, sideways, and let the back gesture pause instead of leaving the desk.
 const finger = matchMedia("(pointer: coarse)").matches;
@@ -104,6 +119,7 @@ else {
     $("go").onclick = () => {
       $("go").hidden = true; say.textContent = "One moment…";
       if (finger) guard();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});      // keep the saves
       engine.start({ args: ["--main-pack", "index.pck"] }).then(() => { $("load").hidden = true; $("canvas").focus(); if (finger) fill(); }, fail);
     };
   }, fail);

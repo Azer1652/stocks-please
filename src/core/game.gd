@@ -60,7 +60,8 @@ const SAVED := ["path", "act", "day", "cash", "debt", "deadline", "heat", "trust
 
 
 # ================================================================ run
-func begin(p: String, seed_value := 0) -> void:
+## keep: put the new run on disk at once, so that a closed tab on day one is not a lost run.
+func begin(p: String, seed_value := 0, keep := false) -> void:
 	path = p
 	act = 1
 	day = 0
@@ -89,6 +90,7 @@ func begin(p: String, seed_value := 0) -> void:
 	serial = 400
 	run_seed = seed_value if seed_value != 0 else randi()
 	ending = ""
+	if keep: save()
 	next_day()
 
 

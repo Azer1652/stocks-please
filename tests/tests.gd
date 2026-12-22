@@ -206,6 +206,12 @@ func _saves() -> void:
 	ok(Game.load_run(), "save loads")
 	ok(Game.cash == 12345.5 and Game.day == 2 and Game.owned == ["alarm"] and Game.grudges.MUTT == 2, "state survives")
 	ok(Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company + t.flaw) == want, "and the next morning is the same morning")
+	Game.begin("syndicate", 9, true)
+	want = Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company + t.flaw)
+	var serial := Game.serial
+	Game.begin("straight", 8)
+	ok(Game.load_run() and Game.day == 1 and Game.path == "syndicate" and Game.serial == serial, "a run left on day one is still there")
+	ok(Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company + t.flaw) == want, "with the same faxes")
 
 
 func _evening() -> void:

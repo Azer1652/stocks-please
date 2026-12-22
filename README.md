@@ -14,9 +14,12 @@ Open the folder in **Godot 4.7** and press F5, or:
 godot --path .
 ```
 
-For the browser, install Godot's web export template and run `tools/build_web.sh`. It writes the whole game as one
-file, `build/stocks-please.html`, which opens with a double click, and the same thing as static files for a web host in
-`build/play`.
+**Play it in the browser:** https://azer1652.github.io/stocks-please/ (phones too, held sideways; on Android, "Add to Home
+screen" makes it an app). Every push to `main` is tested, built and put there by `.github/workflows/pages.yml`. The build is
+named in the corner of the loading screen, and runs in progress survive updates.
+
+To build it yourself: `python3 tools/get_godot.py web` fetches the export template, then `tools/build_web.sh` writes the static
+site to `build/play/` and the whole game as one file, `build/stocks-please.html`, which opens with a double click.
 
 | | |
 |---|---|

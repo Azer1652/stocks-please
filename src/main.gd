@@ -110,7 +110,7 @@ func intro() -> void:
 		var v := Intro.new()
 		v.room = room
 		v.done.connect(func(path: String) -> void:
-			Game.begin(path)
+			Game.begin(path, 0, true)
 			morning())
 		_put(v, "intro")
 		_beds("", 0.0, 0.35))

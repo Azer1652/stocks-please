@@ -1,0 +1,55 @@
+# Tests the game, builds it for the browser and puts it on GitHub Pages.
+# Needs, once: Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Play in the browser
+
+on:
+  push:
+    branches: [main, claude/wizardly-dirac-xrsan5]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ hashFiles('tools/get_godot.py') }}
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: python3 tools/get_godot.py --editor ~/godot web
+      - name: Import art and sound
+        run: ~/godot/godot --headless --import
+      - name: Test
+        run: GODOT=~/godot/godot tests/run.sh
+      - name: Build
+        run: GODOT=~/godot/godot tools/build_web.sh
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/play
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pages

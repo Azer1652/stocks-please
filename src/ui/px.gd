@@ -19,6 +19,8 @@ const LCD_INK := Color("222c12")
 
 static var _fonts := {}
 static var _tex := {}
+static var _widths := {}       # measured text and wrapped lines: the same strings come back every frame
+static var _wraps := {}
 
 
 static func f(n: String) -> FontFile:
@@ -35,11 +37,17 @@ static func tex(n: String) -> Texture2D:
 static func forget() -> void:
 	_fonts.clear()
 	_tex.clear()
+	_widths.clear()
+	_wraps.clear()
 
 
 static func width(n: String, s: String) -> int:
-	var ft := f(n)
-	return int(ft.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ft.fixed_size).x)
+	var k := [n, s]
+	if not _widths.has(k):
+		if _widths.size() > 3000: _widths.clear()
+		var ft := f(n)
+		_widths[k] = int(ft.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ft.fixed_size).x)
+	return _widths[k]
 
 
 static func height(n: String) -> int:
@@ -58,6 +66,14 @@ static func text(ci: CanvasItem, n: String, pos: Vector2, s: String, col := INK,
 
 
 static func lines(n: String, s: String, w: float) -> PackedStringArray:
+	var k := [n, s, w]
+	if not _wraps.has(k):
+		if _wraps.size() > 600: _wraps.clear()
+		_wraps[k] = _wrap(n, s, w)
+	return _wraps[k]
+
+
+static func _wrap(n: String, s: String, w: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	for para in s.split("\n"):
 		var line := ""
