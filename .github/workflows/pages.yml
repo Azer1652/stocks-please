@@ -4,7 +4,7 @@ name: Play in the browser
 
 on:
   push:
-    branches: [main, claude/wizardly-dirac-xrsan5]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
