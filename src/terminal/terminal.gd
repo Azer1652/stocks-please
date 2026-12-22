@@ -288,6 +288,58 @@ func wheel(dir: int) -> void:
 	_select(order[posmod(order.find(sel) + dir, order.size())])
 
 
+func free_hand() -> bool: return true
+
+
+func place() -> String:
+	return "over" if m.over() and closed_for > 1.2 else ""
+
+
+func home() -> Vector2:
+	return zone_center("done") if place() == "over" else KEY + Vector2(66, 22)
+
+
+func prompts() -> Array:
+	return [["A", "LOG OFF"]] if place() == "over" else []      # the rest are drawn where they act
+
+
+## The whole order can be made without moving the hand: listings, stake, side, borrowing, the big key.
+func nudge(d: Vector2) -> bool:
+	if m.over(): return false
+	if d.y != 0.0:
+		wheel(int(d.y))
+		Sfx.play("notch", 0.4)
+	elif pos().is_empty():
+		var steps := [0.1, 0.25, 0.5, 1.0]
+		var i := 0
+		for k in 4:
+			if absf(steps[k] - frac) < absf(steps[i] - frac): i = k
+		frac = steps[clampi(i + int(d.x), 0, 3)]
+		Sfx.play("notch", 0.7)
+	return true
+
+
+func scroll(rows: int) -> void:
+	wheel(signi(rows))
+
+
+func pad(b: String) -> void:
+	if m.over():
+		if closed_for > 1.2 and b == "X": leave()
+		return
+	match b:
+		"X":
+			pressed("exec")
+			execute()
+		"VIEW": clicked("sp:%d" % ((speed + 1) % 3))
+		"Y":
+			if pos().is_empty() and (side < 0 or Game.can_short()): clicked("short" if side > 0 else "long")
+		"LB", "RB":
+			if not pos().is_empty(): return
+			var can := LEVS.filter(func(l: float) -> bool: return l <= Game.max_leverage())
+			clicked("lv:%.0f" % can[clampi(can.find(lev) + (1 if b == "RB" else -1), 0, can.size() - 1)])
+
+
 func key(ev: InputEventKey) -> void:
 	if ev.echo: return
 	match ev.keycode:
@@ -307,7 +359,7 @@ func paint() -> void:
 	if warm < 1.5:
 		_boot()
 		return
-	if down == "slider": frac = clampf(snappedf((mouse.x - 482.0) / 148.0, 0.05), 0.05, 1.0)
+	if down == "slider" and not Opts.pad: frac = clampf(snappedf((mouse.x - 482.0) / 148.0, 0.05), 0.05, 1.0)
 	_top()
 	_list()
 	_chart()
@@ -323,9 +375,9 @@ func paint() -> void:
 func _panel(r: Rect2, title := "", c := Px.CRT_DARK) -> void:
 	Px.frame(self, r, c)
 	if title != "":
-		var w := Px.width("fix4x6", title)
+		var w := Px.width("fix5x7", title)
 		draw_rect(Rect2(r.position + Vector2(6, 0), Vector2(w + 6, 1)), Px.CRT_BG)
-		Px.text(self, "fix4x6", r.position + Vector2(9, -3), title, Px.CRT_DIM)
+		Px.text(self, "fix5x7", r.position + Vector2(9, -3), title, Px.CRT_DIM)
 
 
 func _boot() -> void:
@@ -346,13 +398,15 @@ func _top() -> void:
 	var d := eq_shown - Game.day_start_cash
 	Px.text(self, "fix5x8", Vector2(384, 7), "TODAY", Px.CRT_DIM)
 	Px.text(self, "fix6x10", Vector2(413, 6), ("+" if d >= 0.5 else "") + Cal.money(d), Px.CRT if d >= -0.5 else Px.HOT)
-	if not Opts.touch: Px.text(self, "fix5x8", Vector2(520, 7), "SPEED", Px.CRT_DIM, 2)
+	if Opts.pad: Pad.glyph(self, Vector2(506, 11), "VIEW")
+	elif not Opts.touch: Px.text(self, "fix5x8", Vector2(520, 7), "SPEED", Px.CRT_DIM, 2)
 	for i in 3:
 		button("sp:%d" % i, Rect2(526 + i * 37, 4, 34, 14), [">", ">>", "END"][i], Px.AMBER if speed == i else Px.CRT_DIM, Px.CRT_BG, not m.over(), "fix5x8")
 
 
 func _list() -> void:
 	_panel(LIST, "LISTINGS")
+	if Opts.pad: Pad.glyph(self, Vector2(LIST.end.x - 18, LIST.position.y + 1), "PADY")
 	for i in order.size():
 		var id: String = order[i]
 		var r := Rect2(LIST.position.x + 2, LIST.position.y + 9 + i * 11.4, LIST.size.x - 4, 11)
@@ -399,35 +453,35 @@ func _chart() -> void:
 			for yy in range(int(PLOT.position.y), int(PLOT.end.y), 5):
 				draw_rect(Rect2(roundf(x0), yy, 1, 3), Px.dim(Px.AMBER, 0.6))
 				draw_rect(Rect2(roundf(x1), yy, 1, 3), Px.dim(Px.AMBER, 0.6))
-			Px.text(self, "fix4x6", Vector2((x0 + x1) / 2.0, PLOT.position.y + 2), "NEWS DUE", Px.AMBER, 1)
+			Px.text(self, "fix5x7", Vector2((x0 + x1) / 2.0, PLOT.position.y + 2), "NEWS DUE", Px.AMBER, 1)
 		else:
 			var nx := _x(s.event.at)
 			draw_rect(Rect2(roundf(nx), PLOT.position.y, 1, PLOT.size.y), Px.dim(Px.AMBER, 0.7))
-			Px.text(self, "fix4x6", Vector2(nx + 3, PLOT.position.y + 2), "NEWS", Px.AMBER)
+			Px.text(self, "fix5x7", Vector2(nx + 3, PLOT.position.y + 2), "NEWS", Px.AMBER)
 	# grid
 	var step := _nice((hi - lo) / 4.0)
 	var g := ceilf(lo / step) * step
 	while g < hi:
 		var y := roundf(_y(g))
 		Px.dash(self, Vector2(PLOT.position.x, y), PLOT.size.x, Px.CRT_DARK, 2, 4)
-		Px.text(self, "fix4x6", Vector2(PLOT.end.x + 4, y - 3), "%.2f" % g, Px.CRT_DIM)
+		Px.text(self, "fix5x7", Vector2(PLOT.end.x + 4, y - 3), "%.2f" % g, Px.CRT_DIM)
 		g += step
 	for hr in range(10, 16):
 		var hx := roundf(_x(hr * 60 - Market.OPEN))
 		draw_rect(Rect2(hx, PLOT.end.y, 1, 3), Px.CRT_DIM)
-		Px.text(self, "fix4x6", Vector2(hx + 2, PLOT.end.y - 6), str(hr), Px.CRT_DARK.lightened(0.15))
+		Px.text(self, "fix5x7", Vector2(hx + 2, PLOT.end.y - 6), str(hr), Px.CRT_DARK.lightened(0.15))
 	# entry and ruin
 	var p := pos()
 	if not p.is_empty():
 		var ey := roundf(_y(p.entry))
 		Px.dash(self, Vector2(PLOT.position.x, ey), PLOT.size.x, Color.WHITE, 4, 3)
 		draw_rect(Rect2(PLOT.end.x + 1, ey - 4, 34, 9), Color.WHITE)
-		Px.text(self, "fix4x6", Vector2(PLOT.end.x + 4, ey - 3), "%.2f" % p.entry, Px.CRT_BG)
+		Px.text(self, "fix5x7", Vector2(PLOT.end.x + 4, ey - 3), "%.2f" % p.entry, Px.CRT_BG)
 		var ruin: float = _ruin(p)
 		if ruin > lo and ruin < hi:
 			var ry := roundf(_y(ruin))
 			Px.dash(self, Vector2(PLOT.position.x, ry), PLOT.size.x, Px.HOT, 2, 2)
-			Px.text(self, "fix4x6", Vector2(PLOT.position.x + 3, ry - 7), "MARGIN CALL", Px.HOT)
+			Px.text(self, "fix5x7", Vector2(PLOT.position.x + 3, ry - 7), "MARGIN CALL", Px.HOT)
 	# the line itself
 	var h: PackedFloat32Array = s.hist
 	var ref: float = p.entry if not p.is_empty() else s.open
@@ -493,9 +547,9 @@ func _strip() -> void:
 	draw_rect(Rect2(bar.position.x, bar.position.y, ruin - bar.position.x, 8), Px.dim(Px.HOT, 0.35))
 	draw_rect(Rect2(ruin, bar.position.y - 3, 1, 14), Px.HOT)
 	draw_rect(Rect2(zero, bar.position.y - 3, 1, 14), Color.WHITE)
-	Px.text(self, "fix4x6", Vector2(ruin + 3, bar.end.y + 4), "MARGIN CALL", Px.HOT)
-	Px.text(self, "fix4x6", Vector2(zero, bar.end.y + 4), "EVEN", Px.CRT_DIM, 1)
-	Px.text(self, "fix4x6", Vector2(bar.end.x, bar.end.y + 4), "DOUBLED", Px.CRT_DIM, 2)
+	Px.text(self, "fix5x7", Vector2(ruin + 3, bar.end.y + 4), "MARGIN CALL", Px.HOT)
+	Px.text(self, "fix5x7", Vector2(zero, bar.end.y + 4), "EVEN", Px.CRT_DIM, 1)
+	Px.text(self, "fix5x7", Vector2(bar.end.x, bar.end.y + 4), "DOUBLED", Px.CRT_DIM, 2)
 
 
 func _ticket() -> void:
@@ -514,7 +568,7 @@ func _ticket() -> void:
 		if n > 50: Px.text(self, "fix5x8", Vector2(x + 6, y + 33), "Trades left: no limit", Px.CRT_DIM)
 		else:
 			Px.text(self, "fix5x8", Vector2(x + 6, y + 33), "Trades left: %d" % maxi(0, n), Px.CRT if n > 0 else Px.HOT)
-			Px.text(self, "fix4x6", Vector2(x + 6, y + 46), "UNDER $25K: 3 PER 5 DAYS", Px.CRT_DIM)
+			Px.text(self, "fix5x7", Vector2(x + 6, y + 46), "UNDER $25K: 3 PER 5 DAYS", Px.CRT_DIM)
 	else:
 		draw_rect(box, Color("2a1f06"))
 		Px.frame(self, box, Px.AMBER)
@@ -528,8 +582,10 @@ func _ticket() -> void:
 	var live := p.is_empty() and not m.over()
 	button("long", Rect2(x, y, 72, 22), "BUY", Px.CRT if side > 0 else Px.CRT_DIM, Px.CRT_DARK if side > 0 else Px.CRT_BG, live, "fix6x13")
 	button("short", Rect2(x + 76, y, 72, 22), "SHORT", Px.HOT if side < 0 else Px.CRT_DIM, Color("3a0f0b") if side < 0 else Px.CRT_BG, live and Game.can_short(), "fix6x13")
+	if Opts.pad and live and (side < 0 or Game.can_short()): Pad.glyph(self, Vector2(x + 68, y + 11), "Y")
 	y += 28
 	Px.text(self, "fix5x8", Vector2(x, y), "STAKE", Px.CRT_DIM)
+	if Opts.pad and live: Pad.glyph(self, Vector2(x + 29, y + 4), "PADX")
 	Px.text(self, "fix6x10", Vector2(x + w, y - 1), Cal.money(p.stake if not p.is_empty() else stake()), Px.CRT, 2)
 	y += 11
 	var sl := Rect2(x, y, w, 12)
@@ -541,7 +597,10 @@ func _ticket() -> void:
 		var f: float = [0.1, 0.25, 0.5, 1.0][i]
 		button("fr:%.2f" % f, Rect2(x + i * 37.5, y, 35, 17), ["10%", "25%", "50%", "ALL"][i], Px.CRT if is_equal_approx(frac, f) else Px.CRT_DIM, Px.CRT_BG, live, "fix5x8")
 	y += 21
-	Px.text(self, "fix5x8", Vector2(x, y + 5), "BORROW", Px.CRT_DIM)
+	if Opts.pad and live and Game.max_leverage() > 1.0:
+		Pad.glyph(self, Vector2(x + 1, y + 9), "LB")
+		Pad.glyph(self, Vector2(x + 19, y + 9), "RB")
+	else: Px.text(self, "fix5x8", Vector2(x, y + 5), "BORROW", Px.CRT_DIM)
 	for i in 4:
 		var ok: bool = LEVS[i] <= Game.max_leverage()
 		button("lv:%.0f" % LEVS[i], Rect2(x + 38 + i * 28, y, 26, 17), "%dx" % int(LEVS[i]), Px.AMBER if is_equal_approx(lev, LEVS[i]) else Px.CRT_DIM, Px.CRT_BG, live and ok, "fix5x8")
@@ -568,6 +627,7 @@ func _ticket() -> void:
 	var label := why if why != "" else ("CLOSE IT" if open else "EXECUTE")
 	var fnt := "fix8x13b" if label.length() <= 9 else "fix5x8"
 	Px.text(self, fnt, KEY + Vector2(66, (17 if held_key else 15) + (0 if fnt == "fix8x13b" else 3)), label, Color("ffe9d8"), 1)
+	if Opts.pad and why == "": Pad.glyph(self, KEY + Vector2(12, 21 if held_key else 19), "X")
 
 
 ## Rough preview of how loud this trade would look to the Enforcement Division, 0..10.
@@ -591,7 +651,7 @@ func _hint() -> String:
 		if m.positions.has(id):
 			if not m.stocks[id].event.fired: return "You are in. Now sit on your hands. The news lands somewhere between the dashed lines."
 			return "There it is. Let it run, but not forever. Press the key again to CLOSE IT."
-		if sel != id: return "%s is the one with the star. %s it." % [id, Opts.tap(true)]
+		if sel != id: return "%s is the one with the star. %s." % [id, "Go to it with the D-pad" if Opts.pad else Opts.tap(true) + " it"]
 		if m.stocks[id].event.fired: return "You missed it. It happens once."
 		return "Your tip is loaded. News lands between the dashed lines. Pick a stake and press EXECUTE before it does."
 	if Game.day == 1 and Game.path == "straight" and m.done.is_empty() and m.positions.is_empty(): return "Three stories in the Courier, three companies that will drift all day. Buy the good news. Short the bad."

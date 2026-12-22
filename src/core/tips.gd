@@ -53,9 +53,11 @@ static func generate(ctx: Dictionary, rng: RandomNumberGenerator) -> Array:
 	if day == 1: kinds = ["forged", "legit"]
 	var out: Array = []
 	var used := {}
+	var number := int(ctx.serial) + 100
 	for i in n:
 		var tip := make(ctx, kinds[i], used, rng)
-		tip.id = "%04d" % (int(ctx.serial) + i * rng.randi_range(1, 3) + 100)
+		tip.id = "%04d" % number
+		number += rng.randi_range(1, 3)
 		used[tip.company] = true
 		out.append(tip)
 	if day > 1: _shuffle(out, rng)

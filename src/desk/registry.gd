@@ -5,7 +5,7 @@ extends View
 signal looked_up(cid: String)
 signal officers_seen(cid: String)
 signal go_trade
-signal lean_in                 # touch: show me the list properly
+signal lean_in                 # touch and gamepad: show me the list properly
 
 var r := Db.rect("screen")
 var query := ""
@@ -52,9 +52,9 @@ func paint() -> void:
 func _list(x: float, y: float) -> void:
 	Px.text(self, "fix5x8", Vector2(x, y), "EXCHANGE REGISTRY", Px.CRT)
 	draw_rect(Rect2(x, y + 10, r.size.x - 12, 11), Px.CRT_DARK)
-	zone("find", Rect2(x, y + 10, r.size.x - 12, 11), Opts.touch)
+	zone("find", Rect2(x, y + 10, r.size.x - 12, 11), Opts.leans())
 	var blink := "_" if fmod(Time.get_ticks_msec() / 450.0, 2.0) < 1.0 else " "
-	Px.text(self, "fix5x8", Vector2(x + 2, y + 12), ("FIND: " + query + blink) if query != "" else "FIND: " + blink + ("  TAP FOR THE LIST" if Opts.touch else "  TYPE, OR CLICK BELOW"), Px.CRT if query != "" else Px.CRT_DIM)
+	Px.text(self, "fix5x8", Vector2(x + 2, y + 12), ("FIND: " + query + blink) if query != "" else "FIND: " + blink + ("  TAP FOR THE LIST" if Opts.touch else ("  Y FOR THE LIST" if Opts.pad else "  TYPE, OR CLICK BELOW")), Px.CRT if query != "" else Px.CRT_DIM)
 	var list := matches()
 	top = clampi(top, 0, maxi(0, list.size() - 8))
 	for i in range(top, mini(list.size(), top + 8)):
@@ -136,9 +136,9 @@ func _record(x: float, y: float) -> void:
 			var cell: Array = Db.signatures["%s:%d" % [open_id, i]]
 			draw_rect(Rect2(x, yy, 94, 27), Px.CRT_DARK)
 			draw_texture_rect_region(Px.tex("signatures"), Rect2(x + 1, yy + 1, 92, 26), Rect2(cell[0] * 92, cell[1] * 26, 92, 26), Px.CRT)
-			Px.text(self, "fix4x6", Vector2(x + 97, yy + 3), "CURRENT", Px.CRT_DIM)
-			var w := Px.lines("fix4x6", String(o.title).to_upper(), 72)
-			for j in w.size(): Px.text(self, "fix4x6", Vector2(x + 97, yy + 12 + j * 7), w[j], Px.CRT)
+			Px.text(self, "fix5x7", Vector2(x + 97, yy + 1), "CURRENT", Px.CRT_DIM)
+			var w := Px.lines("fix5x7", String(o.title).to_upper(), 72)
+			for j in w.size(): Px.text(self, "fix5x7", Vector2(x + 97, yy + 10 + j * 8), w[j], Px.CRT)
 			Px.text(self, "fix5x7", Vector2(x + 1, yy + 28), String(o.name).to_upper(), Px.CRT)
 		Px.text(self, "fix5x7", Vector2(x + 1, y + 91), String(c.former.name).to_upper(), Px.HOT)
 		Px.text(self, "fix5x7", Vector2(r.end.x - 7, y + 91), "LEFT " + c.former.left, Px.HOT, 2)
@@ -155,7 +155,7 @@ func show_company(id: String) -> void:
 func clicked(id: String) -> void:
 	Sfx.play("key%d" % (randi() % 3 + 1), 0.7)
 	if id == "trade": go_trade.emit()
-	elif Opts.touch and (id == "back" or id == "find" or id.begins_with("co:")): lean_in.emit()
+	elif id == "find" or Opts.touch and (id == "back" or id.begins_with("co:")): lean_in.emit()
 	elif id == "back": open_id = ""
 	elif id.begins_with("tab:"):
 		page = id.substr(4)

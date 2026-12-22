@@ -9,6 +9,8 @@ var layer: Node2D
 var card: Node2D
 var menu: Options
 var pause_key: PauseKey
+var pad: Pad
+var bar: Node2D                 # the gamepad's prompts
 var phase := ""
 var _fade := 1.0
 var _fade_to := 0.0
@@ -18,6 +20,7 @@ var _crt := 0.0
 var _card := ["", "", ""]
 var _card_t := 99.0
 var _cursor := ""
+var _by_pad := false
 var _busy := false
 
 
@@ -48,9 +51,15 @@ func _ready() -> void:
 	pause_key = PauseKey.new()
 	pause_key.wanted.connect(_pause)
 	port.add_child(pause_key)
+	bar = Node2D.new()
+	bar.draw.connect(func() -> void: pad.paint_prompts(bar))
+	port.add_child(bar)
 	card = Node2D.new()
 	card.draw.connect(_paint_card)
 	port.add_child(card)
+	pad = Pad.new()
+	pad.main = self
+	add_child(pad)
 	title()
 
 
@@ -222,6 +231,15 @@ func _beds(track: String, level: float, rain: float) -> void:
 
 
 # ================================================================ pause
+## Asleep, tabbed away, or the gamepad went flat: the clocks stop.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and phase in ["morning", "terminal"]: pause_now()
+
+
+func pause_now() -> void:
+	_pause()
+
+
 func _pause() -> void:
 	if menu == null and phase in PauseKey.AT and not _busy: open_menu(true)
 
@@ -235,7 +253,7 @@ func open_menu(in_game: bool) -> void:
 		close_menu()
 		title())
 	port.add_child(menu)
-	port.move_child(menu, card.get_index())
+	port.move_child(menu, bar.get_index())
 	get_tree().paused = in_game
 	if stage is View: stage.active = false
 
@@ -274,6 +292,7 @@ func _process(dt: float) -> void:
 	post.set_shader_parameter("hit", Fx.hit)
 	post.set_shader_parameter("shake", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * Fx.hit * 5.0 if Fx.hit > 0.02 else Vector2.ZERO)
 	card.queue_redraw()
+	bar.queue_redraw()
 	pause_key.phase = "" if menu != null or _busy or (stage is Morning and (stage.raised != null or stage.directory.visible)) else phase
 	_point()
 
@@ -288,11 +307,13 @@ func _paint_card() -> void:
 
 func _point() -> void:
 	var want := "point"
-	if menu == null and stage is Morning:
+	if menu == null and stage is Morning and not stage.directory.visible:
 		if stage.tool != "" and stage.held == null: want = "none"
 		elif stage.held != null: want = "grab"
 		elif stage.item_at(stage.mouse) != null: want = "open"
-	if want == _cursor or DisplayServer.get_name() == "headless": return
+	if want == _cursor and Opts.pad == _by_pad: return
 	_cursor = want
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if want == "none" else Input.MOUSE_MODE_VISIBLE
+	_by_pad = Opts.pad
+	if DisplayServer.get_name() == "headless": return
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if want == "none" or Opts.pad else Input.MOUSE_MODE_VISIBLE
 	if want != "none": Input.set_custom_mouse_cursor(load("res://assets/art/cur_%s.png" % want), Input.CURSOR_ARROW, Vector2(18, 3) if want == "point" else Vector2(24, 24))

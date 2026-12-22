@@ -2,6 +2,7 @@ extends Node
 ## Player options, kept apart from the run. Autoload "Opts".
 
 const PATH := "user://options.cfg"
+const PAD_DEVICE := 77       # marks the mouse events that Pad makes
 const CLOCKS := ["OFF", "RELAXED", "STANDARD", "STRICT"]
 const CLOCK_RATE := {"OFF": 0.0, "RELAXED": 0.15, "STANDARD": 0.30, "STRICT": 0.50}   # game minutes per real second
 
@@ -13,6 +14,7 @@ var hints := true
 var fullscreen := true
 var seen: Array = []         # endings reached, ever
 var touch := false           # a finger was the last thing to point at the game; not saved
+var pad := false             # or a gamepad was
 
 
 func _ready() -> void:
@@ -27,13 +29,24 @@ func _ready() -> void:
 
 ## Godot turns the first finger into a mouse and marks those events.
 func feel(ev: InputEventMouse) -> void:
-	if ev.device == InputEvent.DEVICE_ID_EMULATION: touch = true
-	elif ev is InputEventMouseButton or ev.relative != Vector2.ZERO: touch = false
+	if ev.device == PAD_DEVICE: return
+	if ev.device == InputEvent.DEVICE_ID_EMULATION:
+		touch = true
+		pad = false
+	elif ev is InputEventMouseButton or ev.relative != Vector2.ZERO:
+		touch = false
+		if ev is InputEventMouseButton or ev.relative.length() > 2.0: pad = false
 
 
-## "Click" on a desk, "tap" on a phone.
+## Phones and gamepads: hold a paper up to read it, and open the full list instead of typing.
+func leans() -> bool:
+	return touch or pad
+
+
+## "Click" on a desk, "tap" on a phone, "press A" on a gamepad.
 func tap(cap := false) -> String:
-	var w := "tap" if touch else "click"
+	var w := "press A" if pad else ("tap" if touch else "click")
+	if pad: return "Press A" if cap else w
 	return w.capitalize() if cap else w
 
 

@@ -62,6 +62,21 @@ func _advance() -> void:
 	else: page = "shop"
 
 
+func place() -> String:
+	return page + str(at)
+
+
+func home() -> Vector2:
+	if waiting(): return Vector2(400, 150)      # nor sell anybody out
+	return Vector2(320, 26) if page == "shop" else super()      # a thumb still pressing NEXT should not buy anything
+
+
+func prompts() -> Array:
+	if waiting(): return [["A", "CHOOSE"]] if hover != "" else [["PADY", "MAKE UP YOUR MIND"]]
+	if page != "shop": return super()
+	return [["A", "SLEEP" if hover == "sleep" else "BUY"]] if hover != "" else [["PAD", "LOOK AROUND"]]
+
+
 func clicked(id: String) -> void:
 	if asleep: return
 	if id.begins_with("ans:"):
@@ -148,8 +163,8 @@ func _shop() -> void:
 	Px.sheet(self, PAGE, Color("d9d5c6"), 3)
 	var p := PAGE.position
 	Px.text(self, "tim24b", Vector2(PAGE.get_center().x, p.y + 4), "Classified", Color("2b2730"), 1)
-	Px.text(self, "fix4x6", p + Vector2(12, 18), "THE MORNING COURIER, LATE EDITION", Px.FAINT)
-	Px.text(self, "fix4x6", Vector2(PAGE.end.x - 12, p.y + 18), "NO TIME WASTERS", Px.FAINT, 2)
+	Px.text(self, "fix5x7", p + Vector2(12, 18), "THE MORNING COURIER, LATE EDITION", Px.FAINT)
+	Px.text(self, "fix5x7", Vector2(PAGE.end.x - 12, p.y + 18), "NO TIME WASTERS", Px.FAINT, 2)
 	draw_rect(Rect2(p.x + 10, p.y + 31, PAGE.size.x - 20, 1), Px.INK)
 	draw_rect(Rect2(p.x + 10, p.y + 33, PAGE.size.x - 20, 2), Px.INK)
 	var cw := (PAGE.size.x - 20) / 4.0
@@ -187,11 +202,11 @@ func _ad(u: Dictionary, st: String, r: Rect2) -> void:
 	for l in Px.lines("helv8b", u.name, r.size.x - 8):
 		Px.text(self, "helv8b", Vector2(r.position.x + 4, y), l, ink)
 		y += 9
-	for l in Px.lines("tim8", u.text, r.size.x - 8):
-		Px.text(self, "tim8", Vector2(r.position.x + 4, y + 1), l, ink)
+	for l in Px.lines("helv8", u.text, r.size.x - 8):
+		Px.text(self, "helv8", Vector2(r.position.x + 4, y + 1), l, ink)
 		y += 9
 	var foot := {"": Cal.money(u.cost), "FUNDS": Cal.money(u.cost), "TRUST": "BROKER SAYS NOT YET", "OWNED": "YOURS"}[st] as String
-	if st == "TRUST": Px.text(self, "fix4x6", Vector2(r.end.x - 4, r.end.y - 9), foot, Px.RED, 2)
+	if st == "TRUST": Px.text(self, "fix5x7", Vector2(r.end.x - 4, r.end.y - 9), foot, Px.RED, 2)
 	else: Px.text(self, "helv8b" if own else "helv10b", Vector2(r.end.x - 4, r.end.y - 14), foot, Px.RED if st == "FUNDS" else ink, 2)
 	if own:
 		var k := clampf((t - float(bought.get(u.id, -9.0))) / 0.4, 0.0, 1.0)

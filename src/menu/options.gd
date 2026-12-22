@@ -37,7 +37,7 @@ func _slider(id: String, y: float, label: String, v: float) -> void:
 	Px.text(self, "fix6x10", Vector2(BOX.position.x + 14, y), label, Px.CRT)
 	var s := Rect2(BOX.position.x + 134, y, 130, 9)
 	zone(id, s.grow(4))
-	if down == id:
+	if down == id and not Opts.pad:
 		v = clampf(snappedf((mouse.x - s.position.x) / s.size.x, 0.05), 0.0, 1.0)
 		if v != float(Opts.get(id)):
 			Opts.set(id, v)
@@ -50,6 +50,26 @@ func _choice(id: String, y: float, label: String, v: String, note: String) -> vo
 	Px.text(self, "fix6x10", Vector2(BOX.position.x + 14, y), label, Px.CRT)
 	button(id, Rect2(BOX.position.x + 134, y - 2, 130, 14), v, Px.CRT, Px.CRT_BG, true, "fix6x10")
 	if note != "": Px.text(self, "fix5x8", Vector2(BOX.position.x + 14, y + 14), note, Px.CRT_DIM)
+
+
+func home() -> Vector2:
+	return zone_center("back")
+
+
+func back_id() -> String:
+	return "back"
+
+
+func nudge(d: Vector2) -> bool:
+	if not hover in ["sound", "music"] or d.x == 0.0: return false
+	Opts.set(hover, clampf(snappedf(float(Opts.get(hover)) + d.x * 0.05, 0.05), 0.0, 1.0))
+	Opts.store()
+	Sfx.play("notch", 0.5)
+	return true
+
+
+func prompts() -> Array:
+	return [["PADX", "LOUDER, SOFTER"], ["B", "BACK"]] if hover in ["sound", "music"] else super()
 
 
 func released(id: String) -> void:

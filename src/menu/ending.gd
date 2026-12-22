@@ -107,7 +107,7 @@ func _file() -> void:
 	Px.sheet(self, r, Px.PAPER, 4)
 	var p := r.position + Vector2(18, 14)
 	Px.text(self, "cour14b", p, "CASE FILE 99-1042")
-	Px.text(self, "fix4x6", Vector2(r.end.x - 16, p.y + 4), "ENFORCEMENT DIVISION", Px.FAINT, 2)
+	Px.text(self, "fix5x7", Vector2(r.end.x - 16, p.y + 4), "ENFORCEMENT DIVISION", Px.FAINT, 2)
 	draw_rect(Rect2(p + Vector2(0, 20), Vector2(264, 1)), Px.INK)
 	var s := Game.stats
 	var rows := [["Outcome", ALL[id].name], ["Last day", "%s (day %d)" % [Cal.short(maxi(1, Game.day)), Game.day]], ["Cash", Cal.money(Game.cash)], ["Still owed", Cal.money(Game.debt)],
@@ -132,6 +132,10 @@ func _file() -> void:
 
 func pressed(z: String) -> void:
 	if z == "" and page == 0 and t > 1.6: typed = 9999.0
+
+
+func place() -> String:
+	return str(page)
 
 
 func clicked(z: String) -> void:

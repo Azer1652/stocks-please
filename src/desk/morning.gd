@@ -45,6 +45,8 @@ var _big: Paper                # its enlarged picture
 var _lens_drag := false
 var _on_big := false
 var _since_touch := 9.0
+var send_hand := Vector2.INF     # gamepad: where the hand should go next
+var _sent: Paper = null
 
 
 func setup(rm: Room) -> void:
@@ -71,13 +73,13 @@ func _ready() -> void:
 	add_child(_lens)
 	_ghosts = Node2D.new()
 	_lens.add_child(_ghosts)
-	_over = Node2D.new()
-	_over.draw.connect(_paint_over)
-	add_child(_over)
 	_big = Paper.new()
 	_big.scale = Vector2(2, 2)
 	_big.visible = false
 	add_child(_big)
+	_over = Node2D.new()
+	_over.draw.connect(_paint_over)
+	add_child(_over)
 	bubble = Bubble.new()
 	add_child(bubble)
 	directory = Directory.new()
@@ -162,11 +164,11 @@ func _input(ev: InputEvent) -> void:
 		_since_touch = 0.0
 		if not Opts.touch:
 			aim = mouse
-			put_down()
+			if not Opts.pad: put_down()
 		elif _lens_drag: _aim_lens()
 	if ev is InputEventMouseMotion and _on_big: moved = moved or mouse.distance_to(press_at) > 8.0
 	elif ev is InputEventMouseMotion and held != null:
-		if mouse.distance_to(press_at) > (7.0 if Opts.touch else 3.0) and not moved:
+		if mouse.distance_to(press_at) > (7.0 if Opts.leans() else 3.0) and not moved:
 			put_down()
 			moved = true
 			Sfx.play("paper_pick", 0.6, randf_range(0.9, 1.1))
@@ -305,9 +307,14 @@ func _mark(p: Paper, f: String) -> void:
 
 ## A click without a drag: open the book, turn a page, or use the pen.
 func _tap(it: Node2D) -> void:
-	if it is Piece: return
+	if it is Piece:
+		_snap(it)      # lying almost right already: a touch settles it
+		return
 	var p: Paper = it
-	if Opts.touch and p.kind != "book" and (p.kind != "open_book" or p.field_near(mouse - p.position, 9.0, "tab.") == ""):
+	if Opts.leans() and p == raised:
+		put_down()
+		return
+	if Opts.leans() and p.kind != "book" and (p.kind != "open_book" or p.field_near(mouse - p.position, 9.0, "tab.") == ""):
 		raise(p)
 		return
 	put_down()
@@ -318,7 +325,7 @@ func _tap(it: Node2D) -> void:
 		p.position = Vector2(clampf(p.position.x, 76, 296), 180)
 		Sfx.play("page")
 	elif p.kind == "open_book":
-		var f := p.field_near(local, 9.0, "tab.") if Opts.touch else p.field_at(local)
+		var f := p.field_near(local, 9.0, "tab.") if Opts.leans() else p.field_at(local)
 		if f == "tab.SHUT":
 			p.kind = "book"
 			p.size = Paper.SIZES.book
@@ -331,6 +338,116 @@ func _tap(it: Node2D) -> void:
 			p.tab = f.substr(4)
 			Sfx.play("page")
 	elif tool == "pen" and not p.tip.is_empty(): _mark(p, p.field_at(local))
+
+
+# ================================================================ a gamepad
+func free_hand() -> bool: return true
+func place() -> String: return ""
+func home() -> Vector2: return FAX.get_center()
+func nudge(_d: Vector2) -> bool: return false
+
+
+func scroll(rows: int) -> void:
+	if registry.open_id == "": registry.top += rows
+
+
+func pad(b: String) -> void:
+	if leaving: return
+	match b:
+		"B":
+			if raised != null: put_down()
+			elif tool != "": _put_tool_back()
+		"X": _pull()
+		"Y":
+			if held == null: _lean_in()
+		"VIEW":
+			if held != null: return
+			put_down()
+			send_hand = registry.zone_center("trade")
+		"LB", "RB":
+			var roll := [""] + ["pen", "torch", "loupe"].filter(has_tool)
+			if held != null or roll.size() < 2: return
+			var t: String = roll[posmod(roll.find(tool) + (1 if b == "RB" else -1), roll.size())]
+			if t == "":
+				_put_tool_back()
+				return
+			tool = t
+			if t in REACH: put_down()
+			Sfx.play("uv" if t == "torch" else "snap", 0.6)
+		"LT", "RT":
+			if raised == null or held != null: return
+			var p := raised
+			put_down()
+			if b == "RT": _drop_shred(p)
+			elif not p.tip.is_empty(): _drop_slot(p)
+			else: _drop_tray(p)
+
+
+## Everything the D-pad can jump to from here.
+func targets() -> Array:
+	var out: Array = []
+	if held is Piece:
+		for o: Piece in _pieces(held.tip):
+			if o.group != held.group: out.append(_spot(mouse + o.position - held.position))
+		return out
+	if held != null:
+		if not held.kind in ["book", "open_book"]: out = [SLOT if not held.tip.is_empty() else TRAY, SHRED]
+		for p: Vector2 in [Vector2(150, 270), Vector2(300, 270), Vector2(450, 270)]: out.append(_spot(p))
+		return out
+	if raised != null and tool == "pen" and not raised.tip.is_empty():
+		for f: String in _big.fields: out.append(Rect2(_big.position + _big.fields[f].position * 2.0, _big.fields[f].size * 2.0))
+		return out
+	for z: Dictionary in registry.zones:
+		if z.on and z.id != "bar" and not covers(z.rect.get_center()): out.append(z.rect)
+	for n: Node2D in items.get_children():
+		if n.has_meta("gone"): continue
+		if n is Paper and n.kind == "open_book":
+			for f: String in n.fields:
+				if f.begins_with("tab."): out.append(Rect2(n.position + n.fields[f].position, n.fields[f].size))
+		if n is Paper and n.kind == "memo" and tool in REACH: out.append(_spot(n.position + (Vector2(122, 148) if tool == "torch" else Vector2(50, 155))))
+		var seen := _visible_bit(n)
+		if seen.x >= 0.0: out.append(_spot(seen))
+	for t: String in HOMES:
+		if has_tool(t): out.append(HOMES[t].intersection(Rect2(0, 0, 640, 344)))
+	if item_at(FAX.get_center()) == null: out.append(FAX.grow(-20))
+	return out.filter(func(r: Rect2) -> bool: return not _big_has(r.get_center()))
+
+
+func _spot(p: Vector2) -> Rect2:
+	return Rect2(p - Vector2(4, 4), Vector2(8, 8))
+
+
+## A place to take hold of a paper that other papers do not cover.
+func _visible_bit(n: Node2D) -> Vector2:
+	for k: Vector2 in [Vector2(0.5, 0.5), Vector2(0.5, 0.2), Vector2(0.5, 0.8), Vector2(0.2, 0.5), Vector2(0.8, 0.5), Vector2(0.12, 0.12), Vector2(0.88, 0.12), Vector2(0.12, 0.88), Vector2(0.88, 0.88), Vector2(0.35, 0.35), Vector2(0.65, 0.35), Vector2(0.35, 0.65), Vector2(0.65, 0.65)]:
+		var p: Vector2 = n.position + n.size * k
+		if Rect2(2, 2, 636, 342).has_point(p) and item_at(p) == n: return p
+	return View.AWAY
+
+
+func prompts() -> Array:
+	if leaving or tool in REACH and mouse.y > 290.0: return []      # keep the glass clear
+	if held is Piece: return [["PAD", "FIND THE EDGE"], ["A", "LET GO TO JOIN"]]
+	if held != null: return [["PAD", "TO THE SLOT OR SHREDDER"], ["A", "LET GO TO DROP"]]
+	var out: Array = []
+	if raised != null:
+		var mine := not raised.tip.is_empty()
+		if tool == "pen" and mine: out.append(["A", "CIRCLE THE LIE"])
+		elif mine: out.append(["RB", "PEN"])
+		if not raised.kind in ["book", "open_book"]:
+			out.append(["LT", "TRADE ON IT %d%%" % roundi(Game.conviction(raised.tip) * 100) if mine else ("KEEP" if raised.kind == "note" else "TIDY AWAY")])
+			out.append(["RT", "SHRED"])
+		out.append(["B", "PUT DOWN"])
+		return out
+	var it := item_at(mouse)
+	if it is Paper: out.append(["A", "OPEN" if it.kind == "book" else ("CHOOSE" if it.kind == "open_book" else "HOLD UP")])
+	elif it is Piece: out.append(["A", "HOLD TO CARRY"])
+	if Game.path == "syndicate" and open_tips().size() < 2 and not Game.queued().is_empty(): out.append(["X", "TAKE FAX"])
+	out.append(["Y", "REGISTRY"])
+	if registry.trade_ready and registry.hover != "trade": out.append(["VIEW", "TO TRADE"])
+	if tool != "": out.append(["B", "PUT BACK"])
+	if has_tool("pen"): out.append(["LB RB", "TOOLS"])
+	return out
 
 
 # ================================================================ packets
@@ -369,6 +486,7 @@ func _pull() -> void:
 		var p := Paper.make(d, t)
 		_add(p, Vector2(495 - p.size.x / 2, 118))
 		_slide(p, spots[d], 0.55 + 0.15 * t.docs.find(d))
+		if d == "fax" and Opts.pad: send_hand = spots[d] + p.size / 2.0      # the next A holds it up
 
 
 func lay_torn(t: Dictionary, at: Vector2) -> void:
@@ -404,7 +522,7 @@ func _catch(n: Node2D) -> void:
 
 func _snap(it: Piece) -> void:
 	for o: Piece in _pieces(it.tip):
-		if o.group != it.group and o.position.distance_to(it.position) < 9.0:
+		if o.group != it.group and o.position.distance_to(it.position) < (14.0 if Opts.leans() else 9.0):
 			var from := it.group
 			for p: Piece in _pieces(it.tip):
 				if p.group == from:
@@ -589,6 +707,7 @@ func leave() -> void:
 # ================================================================ every frame
 func _process(dt: float) -> void:
 	if not visible: return
+	dt = minf(dt, 0.25)      # see View
 	_since_touch += dt
 	if raised != null:
 		if not is_instance_valid(raised) or raised.has_meta("gone"): put_down()
@@ -597,7 +716,16 @@ func _process(dt: float) -> void:
 			_big.ghost_of(raised)
 			_big.position = at
 			_big.visible = true
+			var marking: bool = Opts.pad and tool == "pen" and not raised.tip.is_empty()
+			_big.hot = _big.field_near((mouse - at) / 2.0, 7.0) if marking and _big_has(mouse) else ""
 			_big.refresh()
+			if marking and _sent != raised and not _big.fields.is_empty() and held == null:
+				_sent = raised
+				var spots := targets()
+				spots.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.get_center().distance_to(mouse) < b.get_center().distance_to(mouse))
+				send_hand = spots[0].get_center()
+			elif not marking: _sent = null
+	else: _sent = null
 	confirm = maxf(0.0, confirm - dt)
 	_clock_pop = maxf(0.0, _clock_pop - dt)
 	if ticking and not leaving:
@@ -619,7 +747,7 @@ func _process(dt: float) -> void:
 	for n: Node in items.get_children():
 		if n is Paper:
 			n.modulate = room.tint()
-			n.hot = n.field_at(mouse - n.position) if tool == "pen" and not Opts.touch and n == item_at(mouse) and not n.tip.is_empty() else ""
+			n.hot = n.field_at(mouse - n.position) if tool == "pen" and not Opts.leans() and n == item_at(mouse) and not n.tip.is_empty() else ""
 			n.refresh()
 		elif n is Piece: n.modulate = room.tint()
 	for s: Dictionary in _strips:
@@ -770,26 +898,26 @@ func _teach() -> void:
 	for t: Dictionary in open_tips():
 		if t.torn and not Game.flags.has("taught_torn"):
 			Game.flags.taught_torn = true
-			bubble.say("Out of a bin, by the look of it. Drag the pieces together.", 6.0)
+			bubble.say("Out of a bin, by the look of it. " + ("Hold A on a piece to carry it to the others." if Opts.pad else "Drag the pieces together."), 6.0)
 
 
 func _lesson() -> void:
 	var fake: Dictionary = Game.tips[0]
 	var real: Dictionary = Game.tips[1]
 	var co: Dictionary = Db.by_id[fake.company]
-	if fake.status == "queued": bubble.hint("You picked up. Good. There is a fax for you. Take it.")
+	if fake.status == "queued": bubble.hint("You picked up. Good. There is a fax for you. " + ("Press X to take it." if Opts.pad else "Take it."))
 	elif fake.status == "open":
 		var fx: Array = _papers(fake)
 		var mark: String = fx[0].circled if not fx.is_empty() else ""
-		if not fake.checks.registry: bubble.hint(("Never trust paper. Tap the fax to hold it up, then find %s in the Registry on your screen." if Opts.touch else "Never trust paper. Find %s in the Registry on your screen.") % co.name)
+		if not fake.checks.registry: bubble.hint((("Never trust paper. Press A on the fax to hold it up, then Y, and find %s in the Registry." if Opts.pad else "Never trust paper. Tap the fax to hold it up, then find %s in the Registry on your screen.") if Opts.leans() else "Never trust paper. Find %s in the Registry on your screen.") % co.name)
 		elif mark != "fax.ticker":
-			if tool != "pen": bubble.hint("Compare the tickers. Something is wrong. Take the red pen from the roll on your left.")
-			elif not Opts.touch: bubble.hint("Circle what is wrong with the fax. Just click on it.")
-			elif raised == null: bubble.hint("Tap the fax to hold it up.")
-			else: bubble.hint("Now circle what is wrong with it. Tap the word.")
-		else: bubble.hint("There. A forgery. Now drag it to the shredder. I pay for proof.")
+			if tool != "pen": bubble.hint("Compare the tickers. Something is wrong. Take the red pen" + (": RB." if Opts.pad else " from the roll on your left."))
+			elif not Opts.leans(): bubble.hint("Circle what is wrong with the fax. Just click on it.")
+			elif raised == null: bubble.hint(Opts.tap(true) + (" on" if Opts.pad else "") + " the fax to hold it up.")
+			else: bubble.hint("Now circle what is wrong with it. " + ("Go to the word and press A." if Opts.pad else "Tap the word."))
+		else: bubble.hint("There. A forgery. Now " + ("shred it: squeeze RT while you hold it up." if Opts.pad else "drag it to the shredder.") + " I pay for proof.")
 	elif real.status == "queued": bubble.hint("That is the job. There is one more fax waiting.")
 	elif real.status == "open":
 		if not real.checks.registry: bubble.hint("Same again. Look the company up.")
-		else: bubble.hint("Name and ticker match, so it is real. Drag it into the slot under the screen to trade on it.")
+		else: bubble.hint("Name and ticker match, so it is real. " + ("Hold the fax up and squeeze LT to trade on it." if Opts.pad else "Drag it into the slot under the screen to trade on it."))
 	elif not leaving: bubble.hint("Done. Press TRADE on the screen when you are ready for the bell.")

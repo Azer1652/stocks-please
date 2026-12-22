@@ -108,7 +108,7 @@ func _letter() -> void:
 	Px.sheet(self, r, Px.PAPER, 2)
 	var p := r.position + Vector2(20, 16)
 	Px.text(self, "tim18b", p, "Carrow & Boyle")
-	Px.text(self, "tim8", p + Vector2(0, 21), "Private Bankers. Est. 1871", Px.FAINT)
+	Px.text(self, "helv8", p + Vector2(0, 21), "Private Bankers. Est. 1871", Px.FAINT)
 	draw_rect(Rect2(p + Vector2(0, 33), Vector2(230, 1)), Px.INK)
 	Px.text(self, "tim10", p + Vector2(0, 40), "By hand. Sunday 3 October 1999", Px.FAINT)
 	var y := p.y + 60
@@ -163,6 +163,10 @@ func pressed(id: String) -> void:
 		Sfx.play("beep_err", 0.6)
 	elif id == "" and step > 0: typed = 9999.0
 	elif id == "" and step == 0 and t > 9.6: _go(1)
+
+
+func place() -> String:
+	return str(step)
 
 
 func clicked(id: String) -> void:

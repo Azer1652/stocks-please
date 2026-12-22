@@ -108,6 +108,8 @@ if (finger) {
   addEventListener("popstate", () => { for (const t of ["keydown", "keyup"]) $("canvas").dispatchEvent(new KeyboardEvent(t, { key: "Escape", code: "Escape", bubbles: true })); });
   addEventListener("pointerup", () => { if (!$("load").hidden) return; guard(); if (!filled) fill(); });
 }
+// another app or tab came to the front: tell the game, so that it pauses
+document.addEventListener("visibilitychange", () => $("canvas").dispatchEvent(new FocusEvent(document.hidden ? "blur" : "focus")));
 const fail = e => { say.textContent = "The line is dead: " + (e && e.message || e); };
 const missing = Engine.getMissingFeatures({ threads: false });
 if (missing.length) fail("this browser is missing " + missing.join(", "));

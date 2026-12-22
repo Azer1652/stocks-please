@@ -65,7 +65,19 @@ func tick(dt: float) -> void:
 
 
 func pressed(id: String) -> void:
-	if id == "" or shown < _rows: shown = 99.0
+	if id == "" or shown < _rows:
+		if shown < _rows: down = ""      # that press was only to hurry the tallying along
+		shown = 99.0
+
+
+func home() -> Vector2:
+	if shown < _rows: return AWAY
+	var now := zone_center("sh:%.2f" % share)      # never on the signature: a thumb in a hurry would sign
+	return now if now.x >= 0.0 else zone_center("sign")
+
+
+func targets() -> Array:
+	return super() if shown >= _rows else []
 
 
 func clicked(id: String) -> void:
@@ -103,7 +115,7 @@ func _row() -> bool:
 
 func _head(p: Vector2, title: String, sub: String, w: float) -> void:
 	Px.text(self, "tim14b", p + Vector2(12, 8), title)
-	Px.text(self, "fix4x6", p + Vector2(w - 12, 15), sub, Px.FAINT, 2)
+	Px.text(self, "fix5x7", p + Vector2(w - 12, 15), sub, Px.FAINT, 2)
 	draw_rect(Rect2(p + Vector2(12, 26), Vector2(w - 24, 1)), Px.INK)
 	draw_rect(Rect2(p + Vector2(12, 28), Vector2(w - 24, 1)), Px.INK)
 
@@ -150,7 +162,7 @@ func _report(o: Vector2) -> void:
 	var full := shown >= _rows
 	var gy := p.y + L.size.y - 52
 	var cur := lerpf(heat_before, clampf(Game.heat, 0, 100), clampf((shown - _rows) / 6.0, 0.0, 1.0))
-	Px.text(self, "fix4x6", Vector2(x, gy - 9), "HEAT", Px.FAINT)
+	Px.text(self, "fix5x7", Vector2(x, gy - 9), "HEAT", Px.FAINT)
 	Px.text(self, "helv10b", Vector2(x + w, gy - 13), "%s  %d%%" % [Heat.band(cur), roundi(cur)], Px.RED if cur >= Heat.AUDIT else Px.INK, 2)
 	var g := Rect2(x, gy, w, 9)
 	draw_rect(g, Color(0, 0, 0, 0.10))
@@ -159,7 +171,7 @@ func _report(o: Vector2) -> void:
 	for m: Array in [[Heat.LETTER, "LETTER"], [Heat.AUDIT, "AUDIT"], [Heat.WATCHED, "WATCHED"], [Heat.RAID, "RAID"]]:
 		var mx := roundf(x + w * m[0] / 100.0)
 		draw_rect(Rect2(mx - (1 if m[0] == 100.0 else 0), gy - 2, 1, 13), Px.INK)
-		Px.text(self, "fix4x6", Vector2(mx, gy + 14), m[1], Px.INK if cur < m[0] else Px.RED, 2 if m[0] == 100.0 else 1)
+		Px.text(self, "fix5x7", Vector2(mx, gy + 14), m[1], Px.INK if cur < m[0] else Px.RED, 2 if m[0] == 100.0 else 1)
 	if full:
 		var cool := Heat.nightly(Game.last_insider_day == Game.day, "vanya" in Game.owned)
 		Px.text(self, "tim10i", Vector2(x, gy + 26), "It cools by %.0f overnight%s." % [cool, "" if cool >= 7.0 else ". More on a day without tips"], Px.FAINT)
@@ -187,7 +199,7 @@ func _invoice(o: Vector2) -> void:
 		y += 13
 	if not Game.bribes.is_empty():
 		y += 3
-		Px.text(self, "fix4x6", Vector2(x, y), "THEIR CUT. %s TO CROSS A NAME OUT." % Opts.tap().to_upper(), Px.FAINT)
+		Px.text(self, "fix5x7", Vector2(x, y), "THEIR CUT. %s TO CROSS A NAME OUT." % Opts.tap().to_upper(), Px.FAINT)
 		y += 9
 		for i in Game.bribes.size():
 			var b: Dictionary = Game.bribes[i]
@@ -197,7 +209,7 @@ func _invoice(o: Vector2) -> void:
 				_line(x, y, w, b.source, -b.amount, not paid[i])
 				if not paid[i]:
 					Px.pen(self, PackedVector2Array([Vector2(x - 2, y + 7), Vector2(x + w, y + 4)]), Px.RED)
-					Px.text(self, "fix4x6", Vector2(x + 70, y + 4), "WILL TALK", Px.RED)
+					Px.text(self, "fix5x7", Vector2(x + 70, y + 4), "WILL TALK", Px.RED)
 			y += 13
 	y += 3
 	draw_rect(Rect2(x, y, w, 1), Px.INK)

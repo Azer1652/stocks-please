@@ -21,6 +21,8 @@ named in the corner of the loading screen, and runs in progress survive updates.
 To build it yourself: `python3 tools/get_godot.py web` fetches the export template, then `tools/build_web.sh` writes the static
 site to `build/play/` and the whole game as one file, `build/stocks-please.html`, which opens with a double click.
 
+Desktop: `python3 tools/get_godot.py windows linux`, then `tools/build_desktop.sh` makes one file for each in `build/`.
+
 | | |
 |---|---|
 | Drag | move paper; drop it in the slot under the monitor to trade on it, or in the shredder |
@@ -33,6 +35,23 @@ site to `build/play/` and the whole game as one file, `build/stocks-please.html`
 On a phone or tablet the same game switches to touch at the first tap: tap a paper to hold it up at double size (and, pen in
 hand, tap the lie), tap the Registry for the whole list or swipe it, drag to move the lamp and the loupe, which float above the
 finger, and tap their place on the left to put them back. Hold the phone sideways.
+
+With a gamepad (or on a Steam Deck) it switches at the first button, and the prompts at the bottom of the screen say what works
+where:
+
+| | |
+|---|---|
+| Left stick, D-pad | move the hand freely; jump to the next thing worth touching |
+| A | hold a paper up, choose, circle the lie; held down, carry a paper or a scrap |
+| B | put it down, put the tool back, go back |
+| X | take the next fax; in the market, the big key |
+| Y | the Registry's list; in the market, buy or short |
+| LB, RB | change tool; in the market, how much to borrow |
+| LT, RT | trade on the paper you are holding up, or shred it |
+| D-pad in the market | up and down the listings, left and right for the stake |
+| View, Menu | to TRADE, or the market's speed; pause |
+
+The game pauses by itself when its window loses focus, the device goes to sleep or the gamepad drops out.
 
 ## A day
 
@@ -70,7 +89,8 @@ tests/balance.sh 20   simulated players with different habits, and how their run
 tests/play.sh days=3  plays the real game with real mouse events and checks each step
 ```
 
-`play.sh` takes `seed=`, `path=straight`, `from=15` (start on a later day), `touch=1` (fingers only), `tour=1 resume=1` (rule book, pause, leave and
+`play.sh` takes `seed=`, `path=straight`, `from=15` (start on a later day), `touch=1` (fingers only), `pad=1` (nothing but a gamepad; also checks that the D-pad reaches
+everything on show), `tour=1 resume=1` (rule book, pause, leave and
 continue) and `shots=<folder>` (screenshots, needs a display). To see it try to win:
 `tests/play.sh days=45 lev=5 stake=50 late=1 rest=58 speed=20`, a few minutes.
 

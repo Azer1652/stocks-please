@@ -3,7 +3,7 @@ extends Node
 ##   all:   godot --headless res://tests/tests.tscn
 ##   some:  godot --headless res://tests/tests.tscn -- packets market     (groups are independent; see tests/run.sh)
 
-const GROUPS := ["calendar", "content", "packets", "market", "heat", "shredding", "ledger", "endings", "saves", "evening"]
+const GROUPS := ["calendar", "content", "packets", "market", "heat", "shredding", "ledger", "endings", "saves", "evening", "numbers", "adverts", "jumps"]
 
 var passed := 0
 var failed := 0
@@ -90,6 +90,41 @@ func _packets() -> void:
 	print("      packets: ", kinds)
 	Game.begin("syndicate", 7)
 	ok(Game.tips.size() == 2 and Game.tips[0].kind == "forged" and Game.tips[0].flaw == "ticker" and Game.tips[1].kind == "legit", "day 1 is the lesson")
+
+
+## Everything that night goes by the number on the fax, so no two may share one.
+func _numbers() -> void:
+	var r := RandomNumberGenerator.new()
+	var seen := {}
+	var twice := 0
+	for sd in 300:
+		r.seed = sd
+		seen.clear()
+		for day in range(12, 16):
+			for t: Dictionary in Tips.generate({"day": day, "act": 2, "trust": 60.0, "sources": ["MAGPIE", "MUTT", "LEDGER"], "grudges": {}, "order": {}, "serial": 400 + day * 17}, r):
+				if seen.has(t.id): twice += 1
+				seen[t.id] = true
+	ok(twice == 0, "%d tips shared a number with another" % twice)
+
+
+## The small ads are set in the largest type that still leaves room for the price.
+func _adverts() -> void:
+	for u: Dictionary in Db.upgrades:
+		var rows := Px.lines("helv8b", u.name, 116).size() + Px.lines("helv8", u.text, 116).size()
+		ok(rows * 9 + 3 <= 48, "the advert for %s fits" % u.name)
+
+
+## The D-pad goes where the eye would.
+func _jumps() -> void:
+	var grid: Array = []
+	for y in 3: for x in 3: grid.append(Rect2(x * 100, y * 40, 80, 20))
+	var mid := Vector2(140, 50)
+	ok(Pad.next_from(mid, Vector2.RIGHT, grid) == Vector2(240, 50), "right goes right")
+	ok(Pad.next_from(mid, Vector2.LEFT, grid) == Vector2(40, 50), "left goes left")
+	ok(Pad.next_from(mid, Vector2.UP, grid) == Vector2(140, 10), "up goes up")
+	ok(Pad.next_from(mid, Vector2.DOWN, grid) == Vector2(140, 90), "down goes down")
+	ok(Pad.next_from(Vector2(240, 50), Vector2.RIGHT, grid) == Vector2(240, 50), "nothing further right: stay")
+	ok(Pad.next_from(Vector2(320, 300), Vector2.UP, grid).y == 90.0, "from open desk to the nearest row")
 
 
 func _tip_for_test(kind := "legit") -> Dictionary:

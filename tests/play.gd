@@ -4,7 +4,7 @@ extends Node
 ## godot tests/play.tscn -- --windowed days=5 path=syndicate seed=7 shots=/tmp/x speed=4
 
 var main: Node
-var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "rest": "999", "touch": "", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
+var opt := {"days": "3", "path": "syndicate", "seed": "7", "shots": "", "speed": "4", "stake": "50", "until": "", "heat": "", "from": "", "share": "0.25", "lev": "2", "late": "", "rest": "999", "touch": "", "pad": "", "trace": "", "read": "1", "clock": "OFF", "cash": "", "act2": "", "notes": "", "owned": "", "debt": "", "end": "", "tour": "", "tear": ""}
 var fails := 0
 var steps := 0
 var at := Vector2(320, 180)
@@ -30,6 +30,7 @@ func _ready() -> void:
 
 func check(ok: bool, what: String) -> void:
 	steps += 1
+	if opt.trace != "": print("%6.1f  %s %s" % [Time.get_ticks_msec() / 1000.0, "ok  " if ok else "FAIL", what])
 	if not ok:
 		fails += 1
 		print("FAIL day %d: %s" % [Game.day, what])
@@ -70,7 +71,94 @@ func _send(ev: InputEventMouse) -> void:
 	Input.parse_input_event(ev)
 
 
+# ---------------------------------------------------------------- pad=1: nothing but a gamepad
+func joy(b: JoyButton) -> void:
+	for on: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = on
+		Input.parse_input_event(e)
+		await frames(2)
+
+
+func stick(v: Vector2) -> void:
+	for i in 2:
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_LEFT_X if i == 0 else JOY_AXIS_LEFT_Y
+		e.axis_value = v[i]
+		Input.parse_input_event(e)
+
+
+func squeeze(right: bool) -> void:
+	for v: float in [0.4, 1.0, 0.0]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_TRIGGER_RIGHT if right else JOY_AXIS_TRIGGER_LEFT
+		e.axis_value = v
+		Input.parse_input_event(e)
+		await frames(2)
+
+
+## Get the hand to a spot: by stick where it moves freely, by D-pad where it does not.
+func steer(p: Vector2) -> void:
+	var pad: Pad = main.pad
+	await until("the hand to be free", func() -> bool: return pad._guard <= 0.0, 5)
+	if not pad.top().free_hand():
+		await hop(p)
+		return
+	for i in 900:
+		var d := p - pad.at
+		if d.length() < 2.0:
+			stick(Vector2.ZERO)
+			await frames(3)
+			if pad.at.distance_to(p) < 2.0: break
+			continue
+		var k := sqrt(clampf(d.length() / (Pad.SPEED * clampf(get_process_delta_time(), 0.02, 0.25)) * 0.3, 0.0, 1.0))
+		stick(d.normalized() * (Pad.DEAD + k * (1.0 - Pad.DEAD)))
+		await frames()
+	at = pad.at
+	await check(pad.at.distance_to(p) < 4.0, "steered to %s, not %s" % [p, pad.at])
+
+
+## Every spot the D-pad can get to from here, and the presses that lead there.
+func routes() -> Dictionary:
+	var list: Array = main.pad.top().targets()
+	var seen := {main.pad.at: []}
+	var todo: Array = [main.pad.at]
+	while not todo.is_empty():
+		var from: Vector2 = todo.pop_front()
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			if d.x != 0.0 and main.menu != null and main.menu.zones.any(func(z: Dictionary) -> bool: return z.id in ["sound", "music"] and z.rect.has_point(from)): continue      # louder, softer
+			var to := Pad.next_from(from, d, list)
+			if not seen.has(to):
+				seen[to] = seen[from] + [d]
+				todo.append(to)
+	return seen
+
+
+func hop(p: Vector2, slack := 2.0) -> void:
+	var ways := routes()
+	for q: Vector2 in ways:
+		if q.distance_to(p) > slack: continue
+		for d: Vector2 in ways[q]: await joy({Vector2.UP: JOY_BUTTON_DPAD_UP, Vector2.DOWN: JOY_BUTTON_DPAD_DOWN, Vector2.LEFT: JOY_BUTTON_DPAD_LEFT, Vector2.RIGHT: JOY_BUTTON_DPAD_RIGHT}[d])
+		await check(main.pad.at.distance_to(p) <= slack, "the D-pad leads to %s, not %s" % [p, main.pad.at])
+		at = main.pad.at
+		return
+	await check(false, "the D-pad cannot reach %s from %s in %s" % [p, main.pad.at, main.phase])
+
+
+## Nothing on show may be out of the D-pad's reach.
+func all_in_reach(where: String) -> void:
+	if opt.pad == "": return
+	await frames(3)
+	var ways := routes().keys()
+	for r: Rect2 in main.pad.top().targets():
+		await check(ways.any(func(q: Vector2) -> bool: return r.has_point(q)), "%s: the D-pad reaches %s" % [where, r])
+
+
 func move(p: Vector2) -> void:
+	if opt.pad != "":
+		await steer(p)
+		return
 	var m := InputEventMouseMotion.new()
 	m.relative = p - at
 	at = p
@@ -80,6 +168,16 @@ func move(p: Vector2) -> void:
 
 
 func button(down: bool, b := MOUSE_BUTTON_LEFT) -> void:
+	if opt.pad != "":
+		if b == MOUSE_BUTTON_RIGHT:
+			if down: await joy(JOY_BUTTON_B)
+			return
+		var a := InputEventJoypadButton.new()
+		a.button_index = JOY_BUTTON_A
+		a.pressed = down
+		Input.parse_input_event(a)
+		await frames(3)
+		return
 	var e := InputEventMouseButton.new()
 	e.button_index = b
 	e.pressed = down
@@ -125,6 +223,7 @@ func drag(a: Vector2, b: Vector2) -> void:
 
 
 func type(s: String) -> void:
+	assert(opt.pad == "" and opt.touch == "")
 	for ch in s:
 		var e := InputEventKey.new()
 		e.keycode = OS.find_keycode_from_string(ch)
@@ -141,6 +240,9 @@ func type(s: String) -> void:
 func press(id: String) -> bool:
 	var v: View = main.stage if main.stage is View else main.stage.registry
 	for i in 90:
+		if not is_instance_valid(v):
+			await check(false, "%s went away before '%s' could be pressed" % [main.phase, id])
+			return false
 		if v.zone_center(id).x >= 0.0: break
 		await frames()
 	var c := v.zone_center(id)
@@ -168,9 +270,11 @@ func phase(p: String) -> bool:
 func shot(n: String) -> void:
 	if opt.shots == "" or DisplayServer.get_name() == "headless": return
 	_n += 1
+	RenderingServer.render_loop_enabled = true      # only what gets photographed is drawn: the rest runs at full speed
 	await frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%02d_d%d_%s.png" % [opt.shots, _n, Game.day, n])
+	RenderingServer.render_loop_enabled = false
 
 
 # ---------------------------------------------------------------- the game
@@ -186,12 +290,21 @@ func run() -> void:
 			main.stage.typed = 9999.0
 			await wait(0.3)
 			await shot(e)
-		await press("file")
-		await wait(0.3)
+			if opt.pad != "": await joy(JOY_BUTTON_DPAD_DOWN)
+			await all_in_reach("ending " + e)
+			await press("file")
+			await wait(0.3)
+			await all_in_reach("case file " + e)
 		await shot("casefile")
+		await press("title")
+		await phase("title")
 		return
 	await phase("title")
 	await wait(1.6)
+	if opt.pad != "":
+		await joy(JOY_BUTTON_DPAD_DOWN)
+		await check(Opts.pad, "touching the gamepad switches to it")
+		await all_in_reach("title")
 	await shot("title")
 	await press("new")
 	await phase("intro")
@@ -206,6 +319,7 @@ func run() -> void:
 	main.stage.typed = 9999.0
 	await wait(0.5)
 	await shot("door")
+	await all_in_reach("door")
 	await press(opt.path)
 	await phase("morning")
 	Game.run_seed = int(opt.seed)
@@ -339,6 +453,13 @@ func tour(m: Morning) -> void:
 	var before := Opts.clock
 	await wait_real(0.1)
 	await shot("paused")
+	await all_in_reach("paused")
+	if opt.pad != "":
+		await hop(main.menu.zone_center("sound"))
+		var loud := Opts.sound
+		await joy(JOY_BUTTON_DPAD_LEFT)
+		await check(is_equal_approx(Opts.sound, loud - 0.05), "the D-pad turns the sound down")
+		await joy(JOY_BUTTON_DPAD_RIGHT)
 	await press_in(main.menu, "clock")
 	await check(Opts.clock != before, "the clock option changes")
 	Opts.clock = before
@@ -347,6 +468,9 @@ func tour(m: Morning) -> void:
 
 
 func escape() -> void:
+	if opt.pad != "":
+		await joy(JOY_BUTTON_START)
+		return
 	var e := InputEventKey.new()
 	e.keycode = KEY_ESCAPE
 	e.pressed = true
@@ -365,7 +489,13 @@ func press_in(v: View, id: String) -> void:
 
 func trade(m: Morning) -> void:
 	await clear_screen(m)
-	await press("trade")
+	if opt.pad != "" and Game.day % 2 == 1:
+		await joy(JOY_BUTTON_BACK)
+		await wait(0.2)
+		await check(m.registry.hover == "trade", "VIEW takes the hand to TRADE")
+		await button(true)
+		await button(false)
+	else: await press("trade")
 	if main.phase == "morning" and not m.leaving: await press("trade")
 	await phase("terminal")
 	await market()
@@ -403,7 +533,13 @@ func front(m: Morning, p: Paper) -> void:
 
 func packet(m: Morning) -> void:
 	var before := Game.queued().size()
-	await click(Vector2(500, 140))
+	if opt.pad != "" and Game.day % 2 == 0:
+		await joy(JOY_BUTTON_X)
+		await wait(1.2)
+		if Game.queued().size() < before:
+			var under := m.item_at(m.mouse)
+			await check(under is Paper and under.kind == "fax" and under.tip == m.open_tips()[-1], "the hand is on the fax it took")
+	else: await click(Vector2(500, 140))
 	await wait(1.3)
 	await check(Game.queued().size() == before - 1, "clicking the fax machine takes the next fax")
 	var t: Dictionary = m.open_tips()[0] if not m.open_tips().is_empty() else {}
@@ -420,6 +556,24 @@ func packet(m: Morning) -> void:
 			var p := paper(m, t, field.get_slice(".", 0))
 			if p == null or not p.fields.has(field): continue
 			await front(m, p)
+			if opt.pad != "":
+				await click(p.position + p.fields[field].get_center())
+				await check(m.raised == p, "A holds the %s up" % p.kind)
+				await joy(JOY_BUTTON_RIGHT_SHOULDER)
+				await check(m.tool == "pen", "RB takes the red pen")
+				await wait(0.3)
+				await all_in_reach("a %s held up" % p.kind)
+				await hop(m._big.position + p.fields[field].get_center() * 2.0)
+				await wait(0.1)
+				await shot("under_the_pen")
+				await button(true)
+				await button(false)
+				hit = p.circled == field
+				await check(hit, "circled %s for %s, not %s" % [field, flaw, p.circled])
+				await shot("held_up")
+				await joy(JOY_BUTTON_LEFT_SHOULDER)
+				await check(m.tool == "", "LB puts the pen back")
+				break
 			await click(Vector2(55, 230))
 			await check(m.tool == "pen", "picked up the red pen")
 			await click(p.position + p.fields[field].get_center())
@@ -438,6 +592,16 @@ func packet(m: Morning) -> void:
 			break
 		await shot("circled_" + flaw)
 		var cash := Game.cash
+		if opt.pad != "":
+			if m.raised != null and Game.day % 2 == 0: await squeeze(true)
+			else:
+				if m.raised != null: await joy(JOY_BUTTON_B)
+				await carry(m, fax, Morning.SHRED.get_center())
+			await wait(0.5)
+			await shot("shredding")
+			await check(t.status == "shredded", "%s went into the shredder" % t.id)
+			if hit: await check(Game.cash > cash, "bounty paid for proving %s" % flaw)
+			return
 		await front(m, fax)
 		await move(fax.position + Vector2(20, 100))
 		await button(true)
@@ -449,6 +613,16 @@ func packet(m: Morning) -> void:
 		await shot("shredding")
 		await check(t.status == "shredded", "dragged %s into the shredder" % t.id)
 		if hit: await check(Game.cash > cash, "bounty paid for proving %s" % flaw)
+	elif opt.pad != "":
+		await front(m, fax)
+		if Game.day % 2 == 0:
+			await click(fax.position + fax.size / 2.0)
+			await check(m.raised == fax, "A holds the fax up")
+			await shot("deciding")
+			await squeeze(false)
+		else: await carry(m, fax, Morning.SLOT.get_center())
+		await check(t.status == "fed", "%s went into the machine" % t.id)
+		await wait(1.0)
 	else:
 		await front(m, fax)
 		await move(fax.position + Vector2(20, 100))
@@ -459,6 +633,18 @@ func packet(m: Morning) -> void:
 		await button(false)
 		await check(t.status == "fed", "dragged %s into the machine" % t.id)
 		await wait(1.0)
+
+
+## Hold A on a paper, jump to where it should go with the D-pad, let go.
+func carry(m: Morning, p: Paper, to: Vector2) -> void:
+	await front(m, p)
+	var grip := m._visible_bit(p)
+	await check(grip.x >= 0.0, "there is somewhere to take hold of the %s" % p.kind)
+	await steer(grip)
+	await button(true)
+	await hop(to)
+	await shot("carrying")
+	await button(false)
 
 
 func mend(m: Morning, t: Dictionary) -> void:
@@ -475,9 +661,17 @@ func mend(m: Morning, t: Dictionary) -> void:
 		for i in 200:
 			var spread := 24.0 if i < 40 else 90.0
 			var c := other.position + other.center() + Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
-			if Rect2(2, 2, 636, 356).has_point(c) and m.item_at(c) == other:
+			var firm := [Vector2.ZERO, Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)].all(func(o: Vector2) -> bool: return m.item_at(c + o) == other)
+			if Rect2(2, 2, 636, 356).has_point(c) and firm:
 				from = c
 				break
+		if opt.pad != "" and from != Vector2.ZERO:
+			await steer(from)
+			await button(true)
+			await all_in_reach("a piece in the hand")
+			await hop(main.pad.at + a.position - other.position, 6.0)      # scraps lying together share a stop
+			await button(false)
+			continue
 		if from == Vector2.ZERO:      # buried: move whatever is on top of it
 			var c := (other.position + other.center()).clamp(Vector2(4, 4), Vector2(636, 356))
 			await drag(c, c + Vector2(-70, -20))
@@ -491,12 +685,19 @@ func mend(m: Morning, t: Dictionary) -> void:
 func study(m: Morning, t: Dictionary) -> void:
 	var r: Registry = m.registry
 	await clear_screen(m)
-	if r.open_id != "" and opt.touch == "": await press("back")
+	if r.open_id != "" and opt.touch == "" and opt.pad == "": await press("back")
 	if r.open_id != t.company:
 		if opt.touch != "":
 			await press("find" if r.open_id == "" else "back")
 			await check(m.directory.visible, "tapping the list brings it up close")
 			await wait(0.1)
+			await shot("directory")
+			await press_in(m.directory, "co:" + t.company)
+		elif opt.pad != "":
+			await joy(JOY_BUTTON_Y)
+			await check(m.directory.visible, "Y opens the Registry")
+			await wait(0.1)
+			await all_in_reach("directory")
 			await shot("directory")
 			await press_in(m.directory, "co:" + t.company)
 		else:
@@ -512,7 +713,10 @@ func study(m: Morning, t: Dictionary) -> void:
 		await shot("officers")
 	await front(m, memo)
 	if m.has_tool("torch"):
-		await click(Vector2(26, 240))
+		if opt.pad != "": await joy(JOY_BUTTON_RIGHT_SHOULDER)
+		if opt.pad != "": await joy(JOY_BUTTON_RIGHT_SHOULDER)
+		else: await click(Vector2(26, 240))
+		await check(m.tool == "torch", "the lamp is in the hand")
 		await look_at_spot(memo.position + Vector2(122, 148))
 		await wait(0.4)
 		await shot("uv")
@@ -532,6 +736,11 @@ func study(m: Morning, t: Dictionary) -> void:
 func market() -> void:
 	var v: Terminal = main.stage
 	await wait(2.0)
+	if opt.pad != "":
+		for i in 60:
+			if v.hover == "exec": break
+			await frames()
+		await check(v.hover == "exec", "the hand waits on the big key, not on '%s'" % v.hover)
 	await shot("floor")
 	var plans: Array = v.tips.values() if Game.heat <= float(opt.rest) else []      # too hot: sit this one out
 	plans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.window[0] < b.window[0])
@@ -547,12 +756,33 @@ func market() -> void:
 	for t: Dictionary in plans:
 		if v.m.stocks[t.company].event.fired: continue
 		await until("the window", func() -> bool: return v.m.minute >= t.window[0] - 35, 60)
-		await press("co:" + t.company)
-		await press("fr:%.2f" % (float(opt.stake) / 100.0))
 		var lev := minf(float(opt.lev), Game.max_leverage())
-		if lev >= 2.0: await press("lv:%d" % int(lev))
-		if v.m.stocks[t.company].event.fired: continue
-		await press("exec")
+		if opt.pad != "" and Game.day % 2 == 0:
+			for i in 30:
+				if v.sel == t.company: break
+				await joy(JOY_BUTTON_DPAD_UP)
+			await check(v.sel == t.company, "the D-pad runs through the listings")
+			for i in 6:
+				if is_equal_approx(v.frac, float(opt.stake) / 100.0): break
+				await joy(JOY_BUTTON_DPAD_RIGHT if v.frac < float(opt.stake) / 100.0 else JOY_BUTTON_DPAD_LEFT)
+			await check(is_equal_approx(v.frac, float(opt.stake) / 100.0), "and sets the stake")
+			for i in 4:
+				if is_equal_approx(v.lev, maxf(1.0, lev)): break
+				await joy(JOY_BUTTON_RIGHT_SHOULDER if v.lev < lev else JOY_BUTTON_LEFT_SHOULDER)
+			await check(is_equal_approx(v.lev, maxf(1.0, lev)), "the bumpers set the borrowing")
+			if Game.can_short():
+				var was := v.side
+				await joy(JOY_BUTTON_Y)
+				await check(v.side == -was, "Y changes sides")
+				await joy(JOY_BUTTON_Y)
+			if v.m.stocks[t.company].event.fired: continue
+			await joy(JOY_BUTTON_X)
+		else:
+			await press("co:" + t.company)
+			await press("fr:%.2f" % (float(opt.stake) / 100.0))
+			if lev >= 2.0: await press("lv:%d" % int(lev))
+			if v.m.stocks[t.company].event.fired: continue
+			await press("exec")
 		await check(v.m.positions.has(t.company), "opened %s" % t.company)
 		await shot("open")
 		await until("news", func() -> bool: return v.m.stocks[t.company].event.fired, 60)
@@ -560,7 +790,8 @@ func market() -> void:
 		await shot("news")
 		await until("the run", func() -> bool: return v.m.minute >= int(v.m.stocks[t.company].event.at) + 16 or not v.m.positions.has(t.company), 30)
 		if v.m.positions.has(t.company):
-			await press("exec")
+			if opt.pad != "" and Game.day % 2 == 0: await joy(JOY_BUTTON_X)
+			else: await press("exec")
 			await check(not v.m.positions.has(t.company), "closed %s" % t.company)
 		await wait(0.9)
 		await shot("result")
@@ -574,8 +805,15 @@ func market() -> void:
 func ledger() -> void:
 	var v: Ledger = main.stage
 	await wait(1.0)
-	await click(Vector2(20, 20))
+	if opt.pad != "":
+		for i in 3:
+			await button(true)
+			await button(false)
+		await check(v.signed == 0.0, "a hasty thumb does not sign")
+		await check(v.paid.values().all(func(on: bool) -> bool: return on) and v.share == 0.0, "hurrying the tallying along changes nothing")
+	else: await click(Vector2(20, 20))
 	await wait(1.0)
+	await all_in_reach("ledger")
 	await shot("ledger")
 	if opt.late != "":       # keep the money working and settle at the end, as the simulated players do
 		if Game.debt > 0.0 and (v.after_bills() > Game.debt + 30000.0 or Game.day >= Game.deadline - 1): await press("sh:1.00")
@@ -598,6 +836,7 @@ func night() -> void:
 		v.typed = 9999.0
 		await frames(3)
 		await shot("phone")
+		await all_in_reach("phone")
 		if v.waiting():
 			var c: Array = v.msgs[v.at].choices
 			var pick: String = c[0].id
@@ -609,6 +848,7 @@ func night() -> void:
 		else: await press("next")
 	await wait(0.4)
 	await shot("classifieds")
+	await all_in_reach("classifieds")
 	for id: String in ["margin", "alarm", "modem", "wire", "gumshoe", "vanya", "scrambler"]:
 		if Game.can_buy(Db.upgrade[id]) == "" and Game.cash - Db.upgrade[id].cost > 27000.0:
 			await press("buy:" + id)
@@ -630,6 +870,7 @@ func night() -> void:
 		await phase("title")
 		await wait(1.4)
 		await shot("title_continue")
+		await all_in_reach("title with a run")
 		await press("continue")
 		await phase("morning")
 		await check(Game.day == 2 and was == [Game.cash, Game.debt, Game.tips.map(func(t: Dictionary) -> String: return t.id + t.company)], "continue brings back the same morning")

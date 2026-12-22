@@ -17,7 +17,7 @@ const SLOP := 9.0             # how far outside a button a finger may land
 
 func _process(dt: float) -> void:
 	if not visible: return
-	tick(dt)
+	tick(minf(dt, 0.25))      # a phone or a Deck that was asleep must not wake up at the closing bell
 	queue_redraw()
 
 
@@ -104,3 +104,28 @@ func clicked(_id: String) -> void: pass
 func wheel(_dir: int) -> void: pass
 func right_click() -> void: pass
 func key(_ev: InputEventKey) -> void: pass
+
+# -- and for a gamepad --
+func free_hand() -> bool: return false         # false: a menu, so the hand only ever rests on buttons
+func place() -> String: return ""              # changes when a different set of buttons is on show
+func back_id() -> String: return ""            # what B presses
+func nudge(_dir: Vector2) -> bool: return false     # the D-pad does something here other than move on
+func pad(_button: String) -> void: pass
+func scroll(_rows: int) -> void: pass
+
+
+func targets() -> Array:
+	return zones.filter(func(z: Dictionary) -> bool: return z.on).map(func(z: Dictionary) -> Rect2: return z.rect)
+
+
+## Where the hand goes when this comes up; AWAY while there is nothing to choose.
+func home() -> Vector2:
+	for z: Dictionary in zones:
+		if z.on: return z.rect.get_center()
+	return AWAY
+
+
+func prompts() -> Array:
+	var out := [["A", "CHOOSE" if hover != "" else "GO ON"]]
+	if back_id() != "": out.append(["B", "BACK"])
+	return out

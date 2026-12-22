@@ -1,6 +1,6 @@
 class_name Directory
 extends View
-## Touch only: the Registry's list, leaned in to, every company on one screen and big enough for a thumb.
+## For fingers and gamepads: the Registry's list, leaned in to, every company on one screen and big enough for a thumb.
 
 signal picked(cid: String)
 signal closed
@@ -16,7 +16,7 @@ func paint() -> void:
 	draw_rect(BOX, Px.CRT_BG)
 	Px.frame(self, BOX, Px.CRT)
 	Px.text(self, "fix8x13b", Vector2(18, 13), "EXCHANGE REGISTRY", Px.CRT)
-	Px.text(self, "fix6x10", Vector2(18, 30), "TAP A COMPANY" if on_fax.is_empty() else "THE FAX SAYS:  " + "  /  ".join(on_fax), Px.CRT_DIM if on_fax.is_empty() else Px.AMBER)
+	Px.text(self, "fix6x10", Vector2(18, 30), ("TAP A COMPANY" if Opts.touch else "CHOOSE A COMPANY") if on_fax.is_empty() else "THE FAX SAYS:  " + "  /  ".join(on_fax), Px.CRT_DIM if on_fax.is_empty() else Px.AMBER)
 	button("close", Rect2(550, 12, 76, 28), "BACK", Px.AMBER, Px.CRT_BG, true, "fix8x13b")
 	var list := Db.companies.duplicate()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.name < b.name)
@@ -31,6 +31,18 @@ func paint() -> void:
 		var y := r.position.y + floorf((r.size.y - 13) / 2.0)
 		Px.text(self, "fix6x13", Vector2(r.position.x + 7, y), c.name, ink)
 		Px.text(self, "fix6x13b", Vector2(r.end.x - 7, y), c.id, ink, 2)
+
+
+func back_id() -> String:
+	return "close"
+
+
+func home() -> Vector2:
+	return zones[1].rect.get_center() if zones.size() > 1 else AWAY
+
+
+func pad(b: String) -> void:
+	if b == "Y": closed.emit()
 
 
 func clicked(id: String) -> void:

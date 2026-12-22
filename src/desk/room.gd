@@ -110,10 +110,10 @@ func _paint() -> void:
 	# calendar
 	var k := Db.rect("calendar")
 	var d := Cal.parts(maxi(1, Game.day))
-	Px.text(f, "fix4x6", Vector2(k.get_center().x, 8), "%s %d" % [Cal.MON[d.month - 1], d.year], Color(1, 0.9, 0.85) * t, 1)
+	Px.text(f, "fix5x7", Vector2(k.get_center().x, 8), "%s %d" % [Cal.MON[d.month - 1], d.year], Color(1, 0.9, 0.85) * t, 1)
 	Px.text(f, "tim24b", Vector2(k.get_center().x, 18), str(d.day), Color("3a2c34") * t, 1)
 	Px.text(f, "helv8b", Vector2(k.get_center().x, 46), Cal.DOW[d.weekday], Px.RED * t, 1)
-	Px.text(f, "fix4x6", Vector2(k.get_center().x, 60), "DAY %d" % maxi(1, Game.day), Color("5a4c54") * t, 1)
+	Px.text(f, "fix5x7", Vector2(k.get_center().x, 60), "DAY %d" % maxi(1, Game.day), Color("5a4c54") * t, 1)
 	# debt note, taped over the photograph
 	if Game.day > 0:
 		var n := Rect2(580, 12, 50, 50)
@@ -134,7 +134,7 @@ func _paint() -> void:
 		f.draw_rect(Rect2(n.position + Vector2(1, 2), n.size), Color(0, 0, 0, 0.3))
 		f.draw_rect(n, (Color("f0b45a") if now else Color("d8d2c0")) * t)
 		f.draw_rect(Rect2(n.position + Vector2(28, -1), Vector2(2, 3)), Px.RED * t)
-		Px.text(f, "fix4x6", n.position + Vector2(4, 4), "%s %s" % [p.company, "TODAY" if now else Cal.short(p.due).left(6)], Px.INK * t)
+		Px.text(f, "fix5x7", n.position + Vector2(4, 4), "%s %s" % [p.company, "TODAY" if now else Cal.short(p.due).left(6)], Px.INK * t)
 		i_pin += 1
 	# scanner: ten LEDs of trouble
 	var s := Db.rect("scanface")

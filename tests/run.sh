@@ -2,7 +2,7 @@
 # Runs every test group in its own headless Godot, side by side. Exit code 1 if any group fails.
 cd "$(dirname "$0")/.." || exit 2
 godot=${GODOT:-godot}; out=$(mktemp -d); pids=(); names=()
-for g in "calendar content heat shredding" "packets" "market ledger endings" "saves" "evening"; do
+for g in "calendar content heat shredding numbers adverts jumps" "packets" "market ledger endings" "saves" "evening"; do
   n=${g// /_}; names+=("$n")
   # shellcheck disable=SC2086
   HOME="$out/$n" XDG_DATA_HOME="$out/$n" timeout 60 "$godot" --headless --quit-after 30 res://tests/tests.tscn -- $g >"$out/$n.log" 2>&1 & pids+=($!)

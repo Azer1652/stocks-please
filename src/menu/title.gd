@@ -57,6 +57,18 @@ func paint() -> void:
 	Px.text(self, "fix5x8", Vector2(cx, r.end.y - 14), "ENDINGS %d/7" % Opts.seen.size(), Px.CRT_DIM, 1)
 
 
+func place() -> String:
+	return str(sure)
+
+
+func home() -> Vector2:
+	return zone_center("no") if sure else super()
+
+
+func back_id() -> String:
+	return "no" if sure else ""
+
+
 func clicked(id: String) -> void:
 	Sfx.play("key1", 0.8)
 	match id:
