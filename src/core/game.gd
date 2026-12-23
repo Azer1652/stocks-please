@@ -193,6 +193,11 @@ func feed(tip: Dictionary) -> void:
 	if tip.kind != "legit": stats.fooled += 1
 
 
+## What the Broker pays for proof that this one is a fake. The same for every packet of its size, real or not.
+func bounty(tip: Dictionary) -> float:
+	return [0.0, 900.0, 3000.0, 15000.0, 90000.0][tip.tier]
+
+
 ## Shred a packet; `field` is what the red pen circled, if anything. Returns what the Broker makes of it.
 func shred(tip: Dictionary, field := "") -> Dictionary:
 	tip.status = "shredded"
@@ -202,7 +207,7 @@ func shred(tip: Dictionary, field := "") -> Dictionary:
 		return {"ok": false, "text": "REF %s WAS GOOD. THAT WAS MY MONEY YOU SHREDDED." % tip.id}
 	if tip.kind == "sting": stats.dodged += 1
 	if Tips.caught(tip, field):
-		var pay: float = [0.0, 900.0, 3000.0, 15000.0, 90000.0][tip.tier]
+		var pay := bounty(tip)
 		cash += pay
 		trust = minf(100.0, trust + 3.0)
 		stats.caught += 1

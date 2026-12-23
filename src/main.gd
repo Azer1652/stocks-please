@@ -308,7 +308,7 @@ func _paint_card() -> void:
 func _point() -> void:
 	var want := "point"
 	if menu == null and stage is Morning and not stage.directory.visible:
-		if stage.tool != "" and stage.held == null: want = "none"
+		if stage.tool != "" and not stage.carrying(): want = "none"
 		elif stage.held != null: want = "grab"
 		elif stage.item_at(stage.mouse) != null: want = "open"
 	if want == _cursor and Opts.pad == _by_pad: return

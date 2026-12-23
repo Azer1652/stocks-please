@@ -27,13 +27,13 @@ Desktop: `python3 tools/get_godot.py windows linux`, then `tools/build_desktop.s
 |---|---|
 | Drag | move paper; drop it in the slot under the monitor to trade on it, or in the shredder |
 | Click | take a fax, open the rule book, use the registry, pick up a tool |
-| Red pen | click what is wrong, then shred it: proof of a fake pays a bounty |
+| Red pen | click what is wrong, then shred it: proof of a fake pays a bounty, shredding alone pays nothing |
 | Right click | put a tool back |
 | Space, 1 2 3, arrows | in the market: the big key, speed, next company |
 | Esc | pause and options (morning clock, calm mode, volume) |
 
 On a phone or tablet the same game switches to touch at the first tap: tap a paper to hold it up at double size (and, pen in
-hand, tap the lie), tap the Registry for the whole list or swipe it, drag to move the lamp and the loupe, which float above the
+hand, tap the lie or draw round it), tap the Registry for the whole list or swipe it, drag to move the lamp and the loupe, which float above the
 finger, and tap their place on the left to put them back. Hold the phone sideways.
 
 With a gamepad (or on a Steam Deck) it switches at the first button, and the prompts at the bottom of the screen say what works

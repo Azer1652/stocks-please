@@ -16,6 +16,7 @@ var data := {}
 var mode := PLAIN
 var fields := {}              # "fax.ticker" -> Rect2, filled while drawing
 var circled := ""
+var ink := 1.0                 # how much of the circle has been drawn
 var lift := 0.0               # 0 on the desk, 1 in the hand
 var tint := Color.WHITE
 var tab := "RULES"
@@ -39,7 +40,7 @@ static func make(k: String, t := {}, d := {}) -> Paper:
 
 ## Redraw only if something visible on the sheet changed; moving it does not count.
 func refresh() -> void:
-	var k := hash([kind, tip.get("id", ""), mode, circled, hot, snappedf(lift, 0.05), tab, spread, size, tip.get("torn", false)])
+	var k := hash([kind, tip.get("id", ""), mode, circled, snappedf(ink, 0.04), hot, snappedf(lift, 0.05), tab, spread, size, tip.get("torn", false)])
 	if k == _key: return
 	_key = k
 	queue_redraw()
@@ -52,7 +53,7 @@ func rect() -> Rect2:
 func ghost_of(o: Paper) -> void:
 	position = o.position
 	visible = o.visible
-	kind = o.kind; size = o.size; tip = o.tip; data = o.data; tab = o.tab; spread = o.spread; circled = o.circled; _seed = o._seed
+	kind = o.kind; size = o.size; tip = o.tip; data = o.data; tab = o.tab; spread = o.spread; circled = o.circled; ink = o.ink; _seed = o._seed
 
 
 func field_at(local: Vector2) -> String:
@@ -107,13 +108,19 @@ func _field(id: String, font: String, pos: Vector2, s: String, col := Px.INK, al
 
 
 func _circle(r: Rect2) -> void:
+	var pts := ring(r)
+	pts.resize(clampi(ceili(pts.size() * ink), 2, pts.size()))
+	Px.pen(self, pts, Px.RED, 2)
+
+
+func ring(r: Rect2) -> PackedVector2Array:
 	r = r.grow_individual(5, 3, 5, 3)
 	var pts := PackedVector2Array()
 	for i in 27:
 		var a := -2.2 + i / 26.0 * TAU * 1.08
 		var k := 1.0 + 0.05 * sin(i * 1.7 + _seed % 7) + (0.06 if i > 22 else 0.0)
 		pts.append((r.get_center() + Vector2(cos(a) * r.size.x * 0.52, sin(a) * r.size.y * 0.56) * k).round())
-	Px.pen(self, pts, Px.RED, 2)
+	return pts
 
 
 # ---------------------------------------------------------------- documents

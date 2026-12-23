@@ -408,6 +408,7 @@ func day() -> void:
 ## The things a day does not strictly need: the book, the pause menu, leaving and coming back.
 func tour(m: Morning) -> void:
 	opt.tour = ""
+	_try_pen = true
 	var courier: Paper = m.items.get_children().filter(func(n: Node) -> bool: return n is Paper and n.kind == "news")[0]
 	var home := courier.position
 	m._slide(courier, home + Vector2(-60, 0), 6.0)
@@ -531,6 +532,76 @@ func front(m: Morning, p: Paper) -> void:
 			return
 
 
+## The pen marks when it is meant to, and only then.
+var _try_pen := false
+func manners(m: Morning, t: Dictionary) -> void:
+	_try_pen = false
+	await clear_screen(m)
+	var f := paper(m, t, "fax")
+	await front(m, f)
+	var home := f.position
+	if opt.pad != "": await joy(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await click(Vector2(55, 230))
+	await check(m.tool == "pen", "the pen is in the hand")
+	await move(f.position + Vector2(40, 60))
+	await button(true)
+	for i in 4: await move(home + Vector2(40, 60) + Vector2(-18, -7) * (i + 1))
+	await check(m.carrying() and f.hot == "" and main._cursor == "grab", "a page is carried by the hand, not by the pen")
+	await shot("pen_and_page")
+	await button(false)
+	await check(f.position.distance_to(home) > 40.0 and f.circled == "", "moving a page with the pen in hand marks nothing")
+	if opt.touch != "":
+		await click(f.position + Vector2(30, 90))
+		await check(m.raised == f, "tapping holds it up")
+		var word: Rect2 = Rect2(m._big.position + f.fields["fax.ticker"].position * 2.0, f.fields["fax.ticker"].size * 2.0)
+		await drag(m._big.position + Vector2(120, 150), m._big.position + Vector2(30, 250))
+		await check(m.raised == null and f.circled == "", "a swipe puts the page down and marks nothing")
+		await click(f.position + Vector2(30, 90))
+		await move(word.get_center() + Vector2(0, -30))
+		await button(true)
+		for i in 15:
+			var k := (i + 1) / 16.0 * TAU
+			await move(word.get_center() + Vector2(sin(k) * (word.size.x * 0.6), -cos(k) * 30))
+			if i == 10: await shot("drawing")
+		await button(false)
+		await check(m.raised == f and f.circled == "fax.ticker", "drawing round a word circles it, not '%s'" % f.circled)
+		await wait(0.15)
+		await shot("drawn")
+		await wait(0.5)
+		await click(word.get_center())
+		await check(f.circled == "", "tapping it again takes the circle off")
+		await click(Vector2(m._big.position.x - 36, 344))
+	else:
+		await click(f.position + f.fields["fax.ticker"].get_center())
+		if opt.pad != "":
+			await wait(0.3)
+			await steer(m._big.position + f.fields["fax.ticker"].get_center() * 2.0)
+			await button(true)
+			await button(false)
+		await check(f.circled == "fax.ticker", "pressing on a word circles it, not '%s'" % f.circled)
+		await wait(0.12)
+		await shot("circling")
+		await wait(0.5)
+		if opt.pad != "": await joy(JOY_BUTTON_B)
+	if f.circled == "":
+		await click(f.position + Vector2(30, 90))
+		await click(m._big.position + f.fields["fax.ticker"].get_center() * 2.0)
+		await click(Vector2(m._big.position.x - 36, 344))
+	await check(m._shred_label(t).contains("IF YOU ARE RIGHT"), "the shredder says what the circle is worth")
+	var g := f.position + Vector2(100, 90)
+	await move(g)
+	await button(true)
+	for i in 3: await move(g + Vector2(20, -10) * (i + 1))
+	await shot("worth")
+	await button(false)
+	# and off again
+	m._mark(f, f.circled)
+	await check(f.circled == "", "the circle is off")
+	if opt.pad != "": await joy(JOY_BUTTON_LEFT_SHOULDER)
+	else: await empty_hand(Vector2(55, 230))
+	await check(m.tool == "", "the pen is back in its place")
+
+
 func packet(m: Morning) -> void:
 	var before := Game.queued().size()
 	if opt.pad != "" and Game.day % 2 == 0:
@@ -546,6 +617,7 @@ func packet(m: Morning) -> void:
 	if t.is_empty(): return
 	if t.torn: await mend(m, t)
 	await shot("packet")
+	if _try_pen and m.has_tool("pen"): await manners(m, t)
 	if opt.read == "1": await study(m, t)
 	var flaw: String = t.flaw
 	var fax := paper(m, t, "fax")

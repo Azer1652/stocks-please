@@ -36,8 +36,13 @@ var _seen := 0.0
 var _warned := false
 var _clock_pop := 0.0
 var _clock_pop_text := ""
+var _pay_pop := 0.0            # the bounty, rising out of the shredder
+var _pay_text := ""
+var _stroke := PackedVector2Array()     # what the pen has drawn on the sheet held up, so far
+var _marked: Paper = null      # the sheet the pen is circling something on
 # touch only
 const TOOL_BAY := Rect2(0, 204, 72, 156)
+const PEN_REST := Vector2(64, 200)      # a finger has no pen on its tip: in use, it waits here, out of the way
 var directory: Directory
 var raised: Paper = null       # the sheet being held up to the eye
 var aim := Vector2(120, 226)   # where the tool in hand points; under a mouse, the mouse
@@ -146,6 +151,11 @@ func put_down() -> void:
 	Sfx.play("paper_drop", 0.5, 1.1)
 
 
+## Hands full: whatever tool was in them is out of the way until the paper is down.
+func carrying() -> bool:
+	return held != null and moved
+
+
 func item_at(p: Vector2) -> Node2D:
 	for i in range(items.get_child_count() - 1, -1, -1):
 		var n: Node2D = items.get_child(i)
@@ -166,9 +176,11 @@ func _input(ev: InputEvent) -> void:
 			aim = mouse
 			if not Opts.pad: put_down()
 		elif _lens_drag: _aim_lens()
-	if ev is InputEventMouseMotion and _on_big: moved = moved or mouse.distance_to(press_at) > 8.0
+	if ev is InputEventMouseMotion and _on_big:
+		moved = moved or mouse.distance_to(press_at) > 8.0
+		_stroke.append(mouse)
 	elif ev is InputEventMouseMotion and held != null:
-		if mouse.distance_to(press_at) > (7.0 if Opts.leans() else 3.0) and not moved:
+		if mouse.distance_to(press_at) > (7.0 if Opts.leans() else (5.0 if tool == "pen" else 3.0)) and not moved:
 			put_down()
 			moved = true
 			Sfx.play("paper_pick", 0.6, randf_range(0.9, 1.1))
@@ -197,6 +209,7 @@ func _press() -> void:
 	moved = false
 	if _big_has(mouse):
 		_on_big = true
+		_stroke = PackedVector2Array([mouse])
 		return
 	if Opts.touch and raised != null and Rect2(_big.position.x - 66, 332, 60, 24).has_point(mouse):
 		put_down()
@@ -283,10 +296,15 @@ func has_tool(t: String) -> bool:
 	return t == "pen" or (t == "torch" and Db.rule_active("UV", Game.day)) or (t == "loupe" and Db.rule_active("MICRO", Game.day))
 
 
-## A tap on the sheet held up: the pen marks it, an empty hand puts it down.
+## A tap on the sheet held up: the pen marks it, an empty hand puts it down. A swipe puts it down either
+## way, but the pen can also draw: round a word, or along it.
 func _tap_big() -> void:
-	if moved and tool != "pen":
-		put_down()
+	if moved:
+		var pen := tool == "pen" and not raised.tip.is_empty()
+		var loop := pen and is_loop(_stroke)
+		var f := _drawn(loop) if pen else ""
+		if f != "": _mark(raised, f, true)
+		elif not loop: put_down()
 		return
 	var local := (mouse - _big.position) / 2.0
 	if raised.kind == "open_book" and _big.field_near(local, 10.0, "tab.TURN") != "":
@@ -296,13 +314,40 @@ func _tap_big() -> void:
 	else: put_down()
 
 
-func _mark(p: Paper, f: String) -> void:
+## Does the line come back to where it started?
+static func is_loop(line: PackedVector2Array) -> bool:
+	var far := 0.0
+	for i in range(1, line.size()): far += line[i].distance_to(line[i - 1])
+	return line[0].distance_to(line[-1]) < far * 0.45
+
+
+## The field that was drawn round, or struck through from one end to the other.
+func _drawn(loop: bool) -> String:
+	var local := func(p: Vector2) -> Vector2: return (p - _big.position) / 2.0
+	if not loop:
+		var f := _big.field_near(local.call(_stroke[0]), 7.0)
+		return f if f == _big.field_near(local.call(_stroke[-1]), 7.0) else ""
+	var box := Rect2(_stroke[0], Vector2.ZERO)
+	for p: Vector2 in _stroke: box = box.expand(p)
+	return _big.field_near(local.call(box.get_center()), 12.0)
+
+
+func _mark(p: Paper, f: String, keep := false) -> void:
 	if f == "": return
 	var was := p.circled
 	for q: Paper in _papers(p.tip): q.circled = ""
-	if was != f:
+	if was != f or keep:
 		p.circled = f
+		p.ink = 0.0 if was != f else 1.0
+		_marked = p
 		Sfx.play("scribble")
+
+
+func _mark_on(t: Dictionary) -> String:
+	var mark := ""
+	for q: Paper in _papers(t):
+		if q.circled != "": mark = q.circled
+	return mark
 
 
 ## A click without a drag: open the book, turn a page, or use the pen.
@@ -436,7 +481,7 @@ func prompts() -> Array:
 		elif mine: out.append(["RB", "PEN"])
 		if not raised.kind in ["book", "open_book"]:
 			out.append(["LT", "TRADE ON IT %d%%" % roundi(Game.conviction(raised.tip) * 100) if mine else ("KEEP" if raised.kind == "note" else "TIDY AWAY")])
-			out.append(["RT", "SHRED"])
+			out.append(["RT", _shred_label(raised.tip) if mine else "SHRED"])
 		out.append(["B", "PUT DOWN"])
 		return out
 	var it := item_at(mouse)
@@ -565,13 +610,13 @@ func _drop_shred(p: Paper) -> void:
 		_into_shredder(p)
 		return
 	var t := p.tip
-	var mark := ""
-	for q: Paper in _papers(t):
-		if q.circled != "": mark = q.circled
-	var res := Game.shred(t, mark)
+	var res := Game.shred(t, _mark_on(t))
 	_consume(t, p, "shred")
 	bubble.say(res.text, 4.5, "good" if res.get("proven", false) else ("info" if res.ok else "bad"))
-	if res.get("proven", false): get_tree().create_timer(0.9).timeout.connect(Sfx.play.bind("cash"))
+	if res.get("proven", false):
+		get_tree().create_timer(0.9).timeout.connect(Sfx.play.bind("cash"))
+		_pay_pop = 2.6
+		_pay_text = "+" + Cal.money(res.pay)
 	elif not res.ok: Sfx.play("beep_err", 0.8)
 
 
@@ -728,6 +773,10 @@ func _process(dt: float) -> void:
 	else: _sent = null
 	confirm = maxf(0.0, confirm - dt)
 	_clock_pop = maxf(0.0, _clock_pop - dt)
+	_pay_pop = maxf(0.0, _pay_pop - dt)
+	if _marked != null:
+		if is_instance_valid(_marked) and _marked.ink < 1.0: _marked.ink = minf(1.0, _marked.ink + dt / 0.35)
+		else: _marked = null
 	if ticking and not leaving:
 		Game.time = minf(Game.BELL, Game.time + dt * Opts.CLOCK_RATE[Opts.clock])
 		if Game.time >= Game.BELL - 15 and not _warned:
@@ -742,12 +791,12 @@ func _process(dt: float) -> void:
 		if _ring <= 0.0 and open_tips().is_empty() and not Game.queued().is_empty():
 			_ring = 7.0
 			Sfx.play("scanner", 0.25, 1.4)
-	if tool in REACH: _scan(dt)
+	if tool in REACH and not carrying(): _scan(dt)
 	_sync_lens()
 	for n: Node in items.get_children():
 		if n is Paper:
 			n.modulate = room.tint()
-			n.hot = n.field_at(mouse - n.position) if tool == "pen" and not Opts.leans() and n == item_at(mouse) and not n.tip.is_empty() else ""
+			n.hot = n.field_at(mouse - n.position) if tool == "pen" and not Opts.leans() and not carrying() and n == item_at(mouse) and not n.tip.is_empty() else ""
 			n.refresh()
 		elif n is Piece: n.modulate = room.tint()
 	for s: Dictionary in _strips:
@@ -759,7 +808,7 @@ func _process(dt: float) -> void:
 
 
 func _sync_lens() -> void:
-	_lens.visible = tool in REACH
+	_lens.visible = tool in REACH and not carrying()
 	if not _lens.visible: return
 	if _lens_for != tool:      # setting the polygon re-triangulates it, so only when it changes
 		_lens_for = tool
@@ -811,8 +860,10 @@ func _paint_under() -> void:
 
 func _paint_over() -> void:
 	var o := _over
-	if tool != "":
-		var at := {"pen": Vector2(-7, 0), "torch": Vector2(-12, 30), "loupe": Vector2(-28, -27)}[tool] as Vector2
+	if _on_big and moved and tool == "pen" and not raised.tip.is_empty() and _stroke.size() > 1: Px.pen(o, _stroke, Px.RED, 3)
+	if tool == "pen": _paint_pen(o)
+	elif tool != "" and not carrying():
+		var at := {"torch": Vector2(-12, 30), "loupe": Vector2(-28, -27)}[tool] as Vector2
 		if tool == "torch":
 			o.draw_arc(aim.round(), 30, 0, TAU, 40, Color("a071ff"), 1.0)
 			o.draw_arc(aim.round(), 32, 0, TAU, 40, Color(0.5, 0.3, 1, 0.35), 1.0)
@@ -822,10 +873,11 @@ func _paint_over() -> void:
 	if held is Paper and moved:
 		var isn: bool = held.tip.is_empty()
 		if not isn: _target(SLOT, "TRADE ON IT  %d%%" % roundi(Game.conviction(held.tip) * 100), Px.CRT)
-		if not held.kind in ["book", "open_book"]: _target(SHRED, "SHRED", Px.HOT)
+		if not held.kind in ["book", "open_book"]: _target(SHRED, "SHRED" if isn else _shred_label(held.tip), Px.HOT)
 		if isn and not held.kind in ["book", "open_book"]: _target(TRAY, "KEEP" if held.kind == "note" else "TIDY AWAY", Px.AMBER)
 	elif held == null and raised == null and item_at(mouse) == null and (not Opts.touch or _since_touch < 1.6): _tooltip()
 	_touch_labels(o)
+	if _pay_pop > 0.0: Px.text(o, "fix8x13b", Vector2(SHRED.get_center().x, SHRED.position.y - 34 + _pay_pop * 10.0), _pay_text, Color(Px.CRT, minf(1.0, _pay_pop)), 1)
 	if _clock_pop > 0.0:
 		var c := Db.rect("clockface").get_center()
 		o.draw_rect(Rect2(c + Vector2(-20, 23), Vector2(40, 11)), Color(0, 0, 0, 0.8 * minf(1.0, _clock_pop)))
@@ -846,6 +898,25 @@ func _touch_labels(o: Node2D) -> void:
 		o.draw_rect(b, Color(0, 0, 0, 0.82))
 		Px.frame(o, b, Px.AMBER)
 		Px.text(o, "fix6x10", Vector2(b.get_center().x, b.position.y + 7), "PUT DOWN", Px.AMBER, 1)
+
+
+## Under a mouse or a gamepad the pen is the hand. A finger has it wait in the tray, and come when it is wanted.
+func _paint_pen(o: Node2D) -> void:
+	var tip := aim
+	if Opts.touch:
+		tip = PEN_REST
+		if _on_big and moved: tip = mouse
+		elif not carrying() and _marked != null and is_instance_valid(_marked) and _marked.fields.has(_marked.circled):
+			var line := _marked.ring(_marked.fields[_marked.circled])
+			tip = line[clampi(int(line.size() * _marked.ink), 0, line.size() - 1)]
+			tip = _big.position + tip * 2.0 if raised == _marked else _marked.position + tip
+	elif carrying(): return
+	o.draw_texture(Px.tex("prop_pen"), (tip + Vector2(-7, 0)).round(), room.tint())
+
+
+## Says what the circle is worth, but not whether it is right.
+func _shred_label(t: Dictionary) -> String:
+	return "SHRED: NOTHING CIRCLED, $0" if _mark_on(t) == "" else "SHRED: %s IF YOU ARE RIGHT" % Cal.money(Game.bounty(t))
 
 
 func _target(r: Rect2, label: String, c: Color) -> void:
@@ -914,7 +985,7 @@ func _lesson() -> void:
 			if tool != "pen": bubble.hint("Compare the tickers. Something is wrong. Take the red pen" + (": RB." if Opts.pad else " from the roll on your left."))
 			elif not Opts.leans(): bubble.hint("Circle what is wrong with the fax. Just click on it.")
 			elif raised == null: bubble.hint(Opts.tap(true) + (" on" if Opts.pad else "") + " the fax to hold it up.")
-			else: bubble.hint("Now circle what is wrong with it. " + ("Go to the word and press A." if Opts.pad else "Tap the word."))
+			else: bubble.hint("Now circle what is wrong with it. " + ("Go to the word and press A." if Opts.pad else "Tap the word, or draw round it."))
 		else: bubble.hint("There. A forgery. Now " + ("shred it: squeeze RT while you hold it up." if Opts.pad else "drag it to the shredder.") + " I pay for proof.")
 	elif real.status == "queued": bubble.hint("That is the job. There is one more fax waiting.")
 	elif real.status == "open":
