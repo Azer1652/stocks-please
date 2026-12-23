@@ -32,9 +32,9 @@ Desktop: `python3 tools/get_godot.py windows linux`, then `tools/build_desktop.s
 | Space, 1 2 3, arrows | in the market: the big key, speed, next company |
 | Esc | pause and options (morning clock, calm mode, volume) |
 
-On a phone or tablet the same game switches to touch at the first tap: tap a paper to hold it up at double size (and, pen in
-hand, tap the lie or draw round it), tap the Registry for the whole list or swipe it, drag to move the lamp and the loupe, which float above the
-finger, and tap their place on the left to put them back. Hold the phone sideways.
+On a phone or tablet the same game switches to touch at the first tap: tap a paper to hold it up at double size, tap the lie or draw
+round it (no need to fetch the pen; PUT DOWN or a tap on the empty desk puts the paper away again), tap the Registry for the
+whole list or swipe it, drag to move the lamp and the loupe, which float above the finger, and tap their place on the left to put them back. Hold the phone sideways.
 
 With a gamepad (or on a Steam Deck) it switches at the first button, and the prompts at the bottom of the screen say what works
 where:

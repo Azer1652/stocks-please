@@ -108,6 +108,8 @@ if (finger) {
   addEventListener("popstate", () => { for (const t of ["keydown", "keyup"]) $("canvas").dispatchEvent(new KeyboardEvent(t, { key: "Escape", code: "Escape", bubbles: true })); });
   addEventListener("pointerup", () => { if (!$("load").hidden) return; guard(); if (!filled) fill(); });
 }
+// the engine takes every moving pointer for a mouse, fingers too, on top of the touch events it already gets
+addEventListener("pointermove", e => { if (e.pointerType === "touch") e.stopImmediatePropagation(); }, true);
 // another app or tab came to the front: tell the game, so that it pauses
 document.addEventListener("visibilitychange", () => $("canvas").dispatchEvent(new FocusEvent(document.hidden ? "blur" : "focus")));
 const fail = e => { say.textContent = "The line is dead: " + (e && e.message || e); };

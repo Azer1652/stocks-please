@@ -163,6 +163,11 @@ func move(p: Vector2) -> void:
 	m.relative = p - at
 	at = p
 	if opt.touch != "" and not _finger: return      # fingers do not hover
+	if opt.touch != "" and DisplayServer.get_name() == "headless":      # browsers report a finger twice: this is the echo
+		var echo := m.duplicate()
+		echo.position = p
+		echo.global_position = p
+		main.port.push_input(echo)
 	_send(m)
 	await frames(2)
 
@@ -532,6 +537,15 @@ func front(m: Morning, p: Paper) -> void:
 			return
 
 
+func _dab(p: Vector2, down: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = p
+	return e
+
+
 ## The pen marks when it is meant to, and only then.
 var _try_pen := false
 func manners(m: Morning, t: Dictionary) -> void:
@@ -542,7 +556,7 @@ func manners(m: Morning, t: Dictionary) -> void:
 	var home := f.position
 	if opt.pad != "": await joy(JOY_BUTTON_RIGHT_SHOULDER)
 	else: await click(Vector2(55, 230))
-	await check(m.tool == "pen", "the pen is in the hand")
+	await check(m.tool == ("" if opt.touch != "" else "pen"), "the pen is in the hand; a finger needs none")
 	await move(f.position + Vector2(40, 60))
 	await button(true)
 	for i in 4: await move(home + Vector2(40, 60) + Vector2(-18, -7) * (i + 1))
@@ -552,11 +566,15 @@ func manners(m: Morning, t: Dictionary) -> void:
 	await check(f.position.distance_to(home) > 40.0 and f.circled == "", "moving a page with the pen in hand marks nothing")
 	if opt.touch != "":
 		await click(f.position + Vector2(30, 90))
-		await check(m.raised == f, "tapping holds it up")
+		m._input(_dab(f.position + Vector2(30, 90), true))
+		m._input(_dab(f.position + Vector2(30, 90), false))
+		await check(m.raised == f and f.circled == "", "a double tap holds it up and marks nothing, not '%s'" % f.circled)
+		await wait(0.5)
 		var word: Rect2 = Rect2(m._big.position + f.fields["fax.ticker"].position * 2.0, f.fields["fax.ticker"].size * 2.0)
-		await drag(m._big.position + Vector2(120, 150), m._big.position + Vector2(30, 250))
-		await check(m.raised == null and f.circled == "", "a swipe puts the page down and marks nothing")
-		await click(f.position + Vector2(30, 90))
+		await drag(m._big.position + Vector2(200, 60), m._big.position + Vector2(170, 300))
+		await check(m.raised == f and f.circled == "", "a swipe across it marks nothing, and does not close it")
+		await drag(m._big.position + Vector2(-14, 200), m._big.position + Vector2(60, 330))
+		await check(m.raised == f, "neither does a stroke that starts beside it")
 		await move(word.get_center() + Vector2(0, -30))
 		await button(true)
 		for i in 15:
@@ -569,8 +587,10 @@ func manners(m: Morning, t: Dictionary) -> void:
 		await shot("drawn")
 		await wait(0.5)
 		await click(word.get_center())
-		await check(f.circled == "", "tapping it again takes the circle off")
-		await click(Vector2(m._big.position.x - 36, 344))
+		await check(f.circled == "fax.ticker", "tapping it again leaves the circle on")
+		m._mark(f, f.circled)
+		await click(m._down_key().get_center())
+		await check(m.raised == null, "PUT DOWN puts it down")
 	else:
 		await click(f.position + f.fields["fax.ticker"].get_center())
 		if opt.pad != "":
@@ -585,8 +605,9 @@ func manners(m: Morning, t: Dictionary) -> void:
 		if opt.pad != "": await joy(JOY_BUTTON_B)
 	if f.circled == "":
 		await click(f.position + Vector2(30, 90))
+		await wait(0.5)
 		await click(m._big.position + f.fields["fax.ticker"].get_center() * 2.0)
-		await click(Vector2(m._big.position.x - 36, 344))
+		await click(m._down_key().get_center())
 	await check(m._shred_label(t).contains("IF YOU ARE RIGHT"), "the shredder says what the circle is worth")
 	var g := f.position + Vector2(100, 90)
 	await move(g)
@@ -598,7 +619,7 @@ func manners(m: Morning, t: Dictionary) -> void:
 	m._mark(f, f.circled)
 	await check(f.circled == "", "the circle is off")
 	if opt.pad != "": await joy(JOY_BUTTON_LEFT_SHOULDER)
-	else: await empty_hand(Vector2(55, 230))
+	elif opt.touch == "": await empty_hand(Vector2(55, 230))
 	await check(m.tool == "", "the pen is back in its place")
 
 
@@ -646,20 +667,21 @@ func packet(m: Morning) -> void:
 				await joy(JOY_BUTTON_LEFT_SHOULDER)
 				await check(m.tool == "", "LB puts the pen back")
 				break
-			await click(Vector2(55, 230))
-			await check(m.tool == "pen", "picked up the red pen")
-			await click(p.position + p.fields[field].get_center())
+			if opt.touch == "":
+				await click(Vector2(55, 230))
+				await check(m.tool == "pen", "picked up the red pen")
+			if opt.touch == "" or m.raised != p: await click(p.position + p.fields[field].get_center())
 			if opt.touch != "":
-				await wait(0.2)
+				await wait(0.5)
 				await check(m.raised == p, "a tap holds the %s up" % p.kind)
 				await click(m._big.position + p.fields[field].get_center() * 2.0 + Vector2(3, 3))
 				await wait(0.1)
 				await shot("held_up")
 			hit = p.circled == field
 			await check(hit, "circled %s for %s, not %s" % [field, flaw, p.circled])
-			await empty_hand(Vector2(55, 230))
-			if opt.touch != "":
-				await click(Vector2(m._big.position.x - 36, 344))
+			if opt.touch == "": await empty_hand(Vector2(55, 230))
+			else:
+				await click(m._down_key().get_center())
 				await check(m.raised == null, "and put it down again")
 			break
 		await shot("circled_" + flaw)

@@ -27,13 +27,24 @@ func _ready() -> void:
 	apply()
 
 
-## Godot turns the first finger into a mouse and marks those events.
+var _finger_down := false
+var _finger_at := -9999
+
+
+## Godot turns the first finger into a mouse and marks those events. Browsers report a moving finger a second
+## time as a real mouse, unmarked and slightly ahead; that echo must not end touch.
 func feel(ev: InputEventMouse) -> void:
 	if ev.device == PAD_DEVICE: return
+	var now := Time.get_ticks_msec()
 	if ev.device == InputEvent.DEVICE_ID_EMULATION:
 		touch = true
 		pad = false
-	elif ev is InputEventMouseButton or ev.relative != Vector2.ZERO:
+		if ev is InputEventMouseButton: _finger_down = ev.pressed
+		_finger_at = now
+		return
+	if now - _finger_at < 700 or (_finger_down and ev is InputEventMouseMotion): return
+	_finger_down = false
+	if ev is InputEventMouseButton or ev.relative != Vector2.ZERO:
 		touch = false
 		if ev is InputEventMouseButton or ev.relative.length() > 2.0: pad = false
 

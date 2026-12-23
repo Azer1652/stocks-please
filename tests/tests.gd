@@ -3,7 +3,7 @@ extends Node
 ##   all:   godot --headless res://tests/tests.tscn
 ##   some:  godot --headless res://tests/tests.tscn -- packets market     (groups are independent; see tests/run.sh)
 
-const GROUPS := ["calendar", "content", "packets", "market", "heat", "shredding", "ledger", "endings", "saves", "evening", "numbers", "adverts", "jumps"]
+const GROUPS := ["calendar", "content", "packets", "market", "heat", "shredding", "ledger", "endings", "saves", "evening", "numbers", "adverts", "jumps", "strokes"]
 
 var passed := 0
 var failed := 0
@@ -125,6 +125,38 @@ func _jumps() -> void:
 	ok(Pad.next_from(mid, Vector2.DOWN, grid) == Vector2(140, 90), "down goes down")
 	ok(Pad.next_from(Vector2(240, 50), Vector2.RIGHT, grid) == Vector2(240, 50), "nothing further right: stay")
 	ok(Pad.next_from(Vector2(320, 300), Vector2.UP, grid).y == 90.0, "from open desk to the nearest row")
+
+
+## Marks made by a finger on a memo: rolling taps, open rings, strokes that start too early.
+func _strokes() -> void:
+	var p := Paper.new()
+	p.fields = {"logo": Rect2(8, 7, 26, 26), "address": Rect2(39, 22, 70, 8), "subject": Rect2(8, 48, 90, 11), "body": Rect2(8, 62, 134, 44), "sig": Rect2(8, 128, 88, 25),
+		"micro": Rect2(8, 154, 90, 3), "officer": Rect2(8, 157, 80, 9), "mark": Rect2(102, 128, 40, 40)}
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	var hit := {}
+	for how: String in ["tap", "ring", "under"]:
+		for f: String in p.fields:
+			for i in 60:
+				var b: Rect2 = p.fields[f]
+				var c := b.get_center()
+				var line := PackedVector2Array()
+				if how == "tap":
+					line.append(Vector2(r.randf_range(b.position.x, b.end.x), c.y) + Vector2(r.randfn(0, 2), r.randfn(0, 1.5)))
+					line.append(line[0] + Vector2(r.randfn(0, 3), r.randfn(0, 2)))
+				elif how == "ring":
+					var from := r.randf() * TAU
+					var turn := r.randf_range(0.72, 1.15) * TAU
+					var half := b.size / 2.0 * r.randf_range(1.0, 1.35) + Vector2(5, 5)
+					c += Vector2(r.randfn(0, 2.5), r.randfn(0, 2.5))
+					for k in 20: line.append(c + Vector2(cos(from + turn * k / 19.0), sin(from + turn * k / 19.0)) * half)
+				else:
+					for k in 12: line.append(Vector2(lerpf(b.position.x - 5, b.end.x + 5, k / 11.0), b.end.y + 1.5 + r.randfn(0, 0.6)))
+				if p.aimed_at(line) == f: hit[how + f] = hit.get(how + f, 0) + 1
+			if f != "micro" or how == "under": ok(hit.get(how + f, 0) >= 48, "a finger's %s on the %s is understood (%d of 60)" % [how, f, hit.get(how + f, 0)])
+	ok(p.aimed_at(PackedVector2Array([Vector2(145, 4), Vector2(145, 5)])) == "", "a dab at nothing is nothing")
+	ok(p.aimed_at(PackedVector2Array([Vector2(60, 5), Vector2(62, 90), Vector2(60, 170)])) == "", "a long swipe is nothing")
+	p.free()
 
 
 func _tip_for_test(kind := "legit") -> Dictionary:

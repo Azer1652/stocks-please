@@ -81,6 +81,49 @@ func field_near(local: Vector2, reach: float, prefix := "") -> String:
 	return best
 
 
+## What somebody meant by a line on this sheet, in its own coordinates: a dab, a ring, or a stroke through
+## or under something. Fingers slip, rings stay open and strokes start too early, so it asks what fits best.
+## Empty when nothing is near enough.
+func aimed_at(line: PackedVector2Array) -> String:
+	var box := Rect2(line[0], Vector2.ZERO)
+	var far := 0.0
+	for i in range(1, line.size()):
+		box = box.expand(line[i])
+		far += line[i].distance_to(line[i - 1])
+	var best := ""
+	var cost := INF
+	if maxf(box.size.x, box.size.y) < 9.0:      # a dab, perhaps a sliding one
+		var p := box.get_center()
+		for k: String in fields:
+			var r: Rect2 = fields[k].grow(1)
+			var c := p.distance_to(p.clamp(r.position, r.end)) + r.get_area() * 1e-5
+			if c < minf(cost, 11.0):
+				cost = c
+				best = k
+	elif line[0].distance_to(line[-1]) < far * 0.85:      # a ring, or most of one
+		for k: String in fields:
+			var r: Rect2 = fields[k]
+			var ring_there := Rect2(r.get_center() - r.size * 0.575, r.size * 1.15).grow(5)
+			var both := ring_there.intersection(box).get_area()
+			var c := 1.0 - both / maxf(1.0, ring_there.get_area() + box.get_area() - both)
+			if c < minf(cost, 0.93) or (best == "" and r.grow(4).has_point(box.get_center())):
+				cost = c
+				best = k
+	else:      # through it, or under it
+		var y := box.get_center().y
+		for k: String in fields:
+			var r: Rect2 = fields[k]
+			var on := 0
+			for p: Vector2 in line:
+				if r.grow_individual(8, 5, 8, 7).has_point(p): on += 1
+			if on < line.size() * 0.6: continue
+			var c := maxf(0.0, y - r.end.y) if y > r.position.y + 3.0 else 4.0 + r.position.y + 3.0 - y
+			if c + r.get_area() * 1e-5 < cost:
+				cost = c + r.get_area() * 1e-5
+				best = k
+	return best
+
+
 func _draw() -> void:
 	fields.clear()
 	if mode == UV:
